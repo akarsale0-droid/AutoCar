@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @source "../../node_modules/streamdown/dist/*.js";
@@ -44,85 +45,88 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-navy: #0B1D3A;
+  --color-navy2: #14305C;
+  --color-brand: #FF6B1A;
+  --color-brand-dark: #E05200;
 }
 
 :root {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-600);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.235 0.015 65);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.235 0.015 65);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.235 0.015 65);
-  --secondary: oklch(0.98 0.001 286.375);
-  --secondary-foreground: oklch(0.4 0.015 65);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.141 0.005 285.823);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.623 0.214 259.815);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.235 0.015 65);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --primary: #0B1D3A;
+  --primary-foreground: #FFFFFF;
+  --sidebar-primary: #FF6B1A;
+  --sidebar-primary-foreground: #FFFFFF;
+  --chart-1: #0B1D3A;
+  --chart-2: #FF6B1A;
+  --chart-3: #14305C;
+  --chart-4: #FF8A3D;
+  --chart-5: #5B7DB1;
+  --radius: 0.9rem;
+  --background: #F4F6FA;
+  --foreground: #0B1D3A;
+  --card: #FFFFFF;
+  --card-foreground: #0B1D3A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0B1D3A;
+  --secondary: #EEF2F8;
+  --secondary-foreground: #0B1D3A;
+  --muted: #EEF2F8;
+  --muted-foreground: #6B7A90;
+  --accent: #FFF3E8;
+  --accent-foreground: #0B1D3A;
+  --destructive: #E5484D;
+  --destructive-foreground: #FFFFFF;
+  --border: #E5EAF2;
+  --input: #E5EAF2;
+  --ring: #FF6B1A;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0B1D3A;
+  --sidebar-accent: #EEF2F8;
+  --sidebar-accent-foreground: #0B1D3A;
+  --sidebar-border: #E5EAF2;
+  --sidebar-ring: #FF6B1A;
 }
 
 .dark {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-500);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.85 0.005 65);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.85 0.005 65);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.85 0.005 65);
-  --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.7 0.005 65);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.488 0.243 264.376);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.85 0.005 65);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.488 0.243 264.376);
+  --primary: #FF6B1A;
+  --primary-foreground: #FFFFFF;
+  --sidebar-primary: #FF6B1A;
+  --sidebar-primary-foreground: #FFFFFF;
+  --background: #0A1428;
+  --foreground: #F2F6FF;
+  --card: #14233F;
+  --card-foreground: #F2F6FF;
+  --popover: #14233F;
+  --popover-foreground: #F2F6FF;
+  --secondary: #1A2C4D;
+  --secondary-foreground: #F2F6FF;
+  --muted: #1A2C4D;
+  --muted-foreground: #93A6C4;
+  --accent: #2A1A08;
+  --accent-foreground: #F2F6FF;
+  --destructive: #E5484D;
+  --destructive-foreground: #FFFFFF;
+  --border: #24365A;
+  --input: #24365A;
+  --ring: #FF6B1A;
+  --sidebar: #0E1B33;
+  --sidebar-foreground: #F2F6FF;
+  --sidebar-accent: #1A2C4D;
+  --sidebar-accent-foreground: #F2F6FF;
+  --sidebar-border: #24365A;
+  --sidebar-ring: #FF6B1A;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    font-family: 'Cairo', system-ui, sans-serif;
+  }
   body {
     @apply bg-background text-foreground;
+    font-family: 'Cairo', system-ui, sans-serif;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -138,44 +142,31 @@
 }
 
 @layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
   .container {
     width: 100%;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
+    padding-left: 1rem;
     padding-right: 1rem;
   }
-
   .flex {
     min-height: 0;
     min-width: 0;
   }
-
   @media (min-width: 640px) {
     .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
+      padding-left: 1.5rem;
       padding-right: 1.5rem;
     }
   }
-
   @media (min-width: 1024px) {
     .container {
-      padding-left: 2rem; /* 32px - desktop padding */
+      padding-left: 2rem;
       padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
+      max-width: 1280px;
     }
   }
 }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }

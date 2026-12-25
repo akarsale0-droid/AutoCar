@@ -1,0 +1,12 @@
+{"routes":[
+  {"path":"/","title":"الرئيسية"},
+  {"path":"/browse","title":"تصفح السيارات"},
+  {"path":"/car/:id","title":"تفاصيل سيارة"},
+  {"path":"/sell","title":"بيع سيارتك"},
+  {"path":"/favorites","title":"المفضلة والمقارنة"},
+  {"path":"/compare","title":"مقارنة السيارات"},
+  {"path":"/chats","title":"المحادثات"},
+  {"path":"/profile","title":"الملف الشخصي وإعلاناتي"},
+  {"path":"/notifications","title":"الإشعارات"},
+  {"path":"/admin","title":"لوحة المدير"}
+]}
