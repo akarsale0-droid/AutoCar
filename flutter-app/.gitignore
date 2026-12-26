@@ -7,6 +7,7 @@
 .pub/
 build/
 coverage/
+dist-apk/
 
 # Android / iOS build outputs
 android/app/build/
