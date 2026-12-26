@@ -42,3 +42,24 @@
 # (R8 missing-class errors otherwise abort the release build.)
 -dontwarn com.google.android.play.core.**
 -dontwarn com.google.android.gms.tasks.**
+
+# --- Native plugin entry classes (CRITICAL) ---
+# GeneratedPluginRegistrant instantiates plugins by their ORIGINAL class
+# names (e.g. xyz.luan.audioplayers.AudioplayersPlugin). Without these
+# keeps, R8 renames them (xyz.luan... -> b1.e) and registration fails at
+# launch with "Error registering plugin ...", breaking audio, database,
+# connectivity, deep links and prefs on device while widget tests pass.
+# Keep every plugin package used by this app, name AND members.
+-keep class xyz.luan.** { *; }
+-keep class com.tekartik.** { *; }
+-keep class com.llfbandit.** { *; }
+-keep class dev.fluttercommunity.plus.** { *; }
+-keep class com.github.dart_lang.** { *; }
+-keep class io.flutter.plugins.GeneratedPluginRegistrant { *; }
+-keep class io.flutter.embedding.** { *; }
+-keep class io.flutter.plugin.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-dontwarn xyz.luan.**
+-dontwarn com.tekartik.**
+-dontwarn com.llfbandit.**
+-dontwarn dev.fluttercommunity.plus.**
