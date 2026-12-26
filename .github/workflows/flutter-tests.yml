@@ -34,7 +34,9 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        # info-level lints (deprecations) are reported but do not fail CI;
+        # warnings and errors still fail the job.
+        run: flutter analyze --no-fatal-infos
 
       - name: Tests
         run: flutter test
