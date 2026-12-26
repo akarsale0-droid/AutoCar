@@ -1,4 +1,4 @@
-# أوتو ماركت — سيارات جديدة ومستعملة
+# متجر السيارات | Store Car — سيارات جديدة ومستعملة
 
 React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
 
