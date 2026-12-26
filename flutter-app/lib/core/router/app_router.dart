@@ -8,10 +8,13 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/car_details/car_details_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/admin/admin_screen.dart';
+import '../../features/splash/splash_screen.dart';
 
 final appRouter = GoRouter(
-  initialLocation: '/',
+  initialLocation: '/splash',
   routes: [
+    // Animated welcome screen shown on launch; it then goes to '/'.
+    GoRoute(path: '/splash', builder: (ctx, err) => const SplashScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
           AppShell(navigationShell: navigationShell),

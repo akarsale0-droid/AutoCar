@@ -8,8 +8,8 @@ class AppConfig {
   AppConfig._();
 
   // ── Branding (user placeholders → set your real values here) ──────────
-  static const String appNameAr = 'أوتو ماركت';
-  static const String appNameEn = 'Auto Market';
+  static const String appNameAr = 'متجر السيارات';
+  static const String appNameEn = 'Store Car';
   static const String taglineAr = 'سيارات جديدة ومستعملة موثوقة';
   static const String taglineEn = 'Trusted new & used cars';
 
@@ -36,5 +36,5 @@ class AppConfig {
   static const int maxCompareCars = 3;
   static const int pageSize = 20;
   static const String supportWhatsApp = ''; // e.g. 9665xxxxxxxx
-  static const String supportEmail = 'support@automarket.app';
+  static const String supportEmail = 'support@storecar.app';
 }

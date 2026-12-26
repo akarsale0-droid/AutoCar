@@ -15,7 +15,7 @@ class HomeScreen extends ConsumerWidget {
     final brandsAsync = ref.watch(brandsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('أوتو ماركت'),
+        title: const Text('متجر السيارات'),
         actions: [
           IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => context.push('/chat/alerts')),
           IconButton(icon: const Icon(Icons.chat_bubble_outline), onPressed: () => context.push('/chat/new')),
