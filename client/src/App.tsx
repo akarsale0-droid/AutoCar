@@ -8,6 +8,7 @@ import { Shell } from "./components/Layout";
 import { HomePage, BrowsePage, CarDetailsPage } from "./pages/pages";
 import { SellPage, FavoritesPage, ComparePage, ChatsPage, ProfilePage, NotificationsPage, AdminPage } from "./pages/more";
 import NotFound from "./pages/NotFound";
+import { Splash } from "./components/Splash";
 
 function CarDetailRoute({ params }: { params: { id?: string } }) {
   return <CarDetailsPage id={Number(params.id ?? 0)} />;
@@ -41,6 +42,7 @@ function App() {
         <ThemeProvider defaultTheme="light" switchable>
           <TooltipProvider>
             <Toaster position="top-center" />
+            <Splash />
             <Router />
           </TooltipProvider>
         </ThemeProvider>

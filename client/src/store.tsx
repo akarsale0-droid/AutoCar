@@ -8,7 +8,7 @@ export interface Filters {
   cond: string; sort: string; type: string;
 }
 export const DEFAULT_FILTERS: Filters = {
-  q: "", brand: "", model: "", yearMin: "", yearMax: "", priceMax: 600000, kmMax: 300000,
+  q: "", brand: "", model: "", yearMin: "", yearMax: "", priceMax: 70000000, kmMax: 300000,
   fuel: "", trans: "", city: "", color: "", cond: "all", sort: "new", type: "",
 };
 
@@ -29,7 +29,7 @@ const load = <T,>(key: string, fallback: T): T => {
 };
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [cars, setCars] = useState<Car[]>(() => load("am_cars_v2", SEED_CARS));
+  const [cars, setCars] = useState<Car[]>(() => load("am_cars_v3", SEED_CARS));
   const [favList, setFavList] = useState<number[]>(() => load("am_favs", [1, 3]));
   const [cmpList, setCmpList] = useState<number[]>(() => load("am_cmp", []));
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -38,7 +38,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [reports, setReports] = useState<{ carId: number; reason: string }[]>(() => load("am_reports", []));
   const [savedSearches, setSavedSearches] = useState<Filters[]>(() => load("am_saved", []));
 
-  useEffect(() => { localStorage.setItem("am_cars_v2", JSON.stringify(cars)); }, [cars]);
+  useEffect(() => { localStorage.setItem("am_cars_v3", JSON.stringify(cars)); }, [cars]);
   useEffect(() => { localStorage.setItem("am_favs", JSON.stringify(favList)); }, [favList]);
   useEffect(() => { localStorage.setItem("am_cmp", JSON.stringify(cmpList)); }, [cmpList]);
   useEffect(() => { localStorage.setItem("am_convs", JSON.stringify(convs)); }, [convs]);
@@ -93,7 +93,7 @@ export function applyFilters(cars: Car[], f: Filters, blocked: Set<string>): Car
   if (f.type) list = list.filter((c) => c.body === f.type || (f.type === "كهربائية" && c.fuel === "كهرباء") || (f.type === "هجينة" && c.fuel === "هجين"));
   if (f.yearMin) list = list.filter((c) => c.year >= +f.yearMin);
   if (f.yearMax) list = list.filter((c) => c.year <= +f.yearMax);
-  if (f.priceMax < 600000) list = list.filter((c) => c.price <= f.priceMax);
+  if (f.priceMax < 70000000) list = list.filter((c) => c.price <= f.priceMax);
   if (f.kmMax < 300000) list = list.filter((c) => c.km <= f.kmMax);
   if (f.fuel) list = list.filter((c) => c.fuel === f.fuel);
   if (f.trans) list = list.filter((c) => c.trans === f.trans);

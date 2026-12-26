@@ -1,5 +1,14 @@
-export const USD_RATE = 3.75;
-export const LOCAL_SYMBOL = "ر.س";
+// New Syrian pound pricing at the official Central Bank of Syria bulletin
+// buy rate: 134 SYP per USD (bulletin 26 Dec 2026; sell rate 135).
+// Update manually whenever the CBS bulletin changes.
+export const USD_RATE = 134;
+export const LOCAL_SYMBOL = "ل.س";
+export const CBS_RATE_DATE = "26 كانون الأول 2026";
+export const APP_NAME_AR = "متجر السيارات";
+export const APP_NAME_EN = "Store Car";
+export const SUPPORT_EMAIL = "kenan.awad@gmail.com";
+export const SUPPORT_WHATSAPP_DISPLAY = "00963957372006";
+export const SUPPORT_WHATSAPP_LINK = "https://wa.me/963957372006";
 
 export type PartState = "original" | "painted" | "putty" | "replaced";
 export const PART_STATES: Record<PartState, { ar: string; c: string }> = {
@@ -40,7 +49,7 @@ export const BRANDS: Brand[] = [
   { n: "BYD", en: "BYD", i: "BY", models: ["Atto 3", "Han", "Seal", "Song Plus"] },
   { n: "شيري", en: "Chery", i: "C", models: ["تيجو 7", "تيجو 8", "أريزو 8", "تيجو 4"] },
 ];
-export const CITIES = ["الرياض", "جدة", "الدمام", "مكة", "المدينة", "الخبر", "أبوظبي", "دبي", "الدوحة", "الكويت", "بغداد", "دمشق", "القاهرة", "عمّان"];
+export const CITIES = ["دمشق", "حلب", "حمص", "اللاذقية", "طرطوس", "حماة", "إدلب", "درعا", "السويداء", "الحسكة", "دير الزور", "الرقة"];
 export const TYPES = [["🚗", "سيدان"], ["🚙", "SUV"], ["🚘", "هاتشباك"], ["🏎️", "كوبيه"], ["🛻", "بيك أب"], ["🚐", "فان"], ["🚚", "شاحنات"], ["⚡", "كهربائية"], ["🔋", "هجينة"]] as const;
 
 const U = (id: string) => `https://images.unsplash.com/${id}?w=1200&q=80&auto=format&fit=crop`;
@@ -69,19 +78,19 @@ export interface Car {
 }
 function P(o: Record<string, PartState>): Record<string, PartState> { return { ...allOriginal(), ...o }; }
 export const SEED_CARS: Car[] = [
-  { id: 1, brand: "تويوتا", model: "كامري", trim: "GLE", year: 2023, price: 118000, km: 12000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "الرياض", color: "رمادي", engine: "2.5L", body: "سيدان", img: IMG.camry, feat: true, seller: "معرض النخبة", verified: true, phone: "0551234567", parts: P({ hood: "painted", rfender: "putty", bumperr: "replaced" }), desc: "كامري GLE فل كامل، صيانة وكالة، إطارات جديدة، بدون حوادث جسيمة. الرش على غطاء المحرك تجميلي فقط.", views: 3421, days: 2, status: "published", mine: true },
-  { id: 2, brand: "مرسيدس", model: "C-Class", trim: "C200", year: 2022, price: 215000, km: 28000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "جدة", color: "أسود", engine: "2.0L", body: "سيدان", img: IMG.merc, feat: true, seller: "الخليج للسيارات", verified: true, phone: "0509876543", parts: P({ rdoor: "painted", bumperf: "painted" }), desc: "مرسيدس C200 بحالة الوكالة، فتحة بانوراما، شاشة كبيرة، ضمان ساري.", views: 5102, days: 1, status: "published" },
-  { id: 3, brand: "تسلا", model: "Model 3", trim: "Long Range", year: 2024, price: 169000, km: 0, cond: "new", fuel: "كهرباء", trans: "أوتوماتيك", city: "الرياض", color: "أحمر", engine: "كهربائي", body: "سيدان", img: IMG.tesla, feat: true, seller: "تسلا السعودية", verified: true, phone: "0550001112", parts: P({}), desc: "جديدة تماماً، مدى 602 كم، قيادة ذاتية، شحن مجاني سنة. متاحة للتجربة.", views: 8900, days: 0, status: "published" },
-  { id: 4, brand: "BMW", model: "X5", trim: "xDrive40i", year: 2021, price: 265000, km: 54000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "الخبر", color: "أزرق", engine: "3.0L", body: "SUV", img: IMG.bmw, seller: "عبدالله محمد", verified: true, phone: "0561112233", parts: P({ hood: "painted", fdoor: "putty", bumperr: "painted", mirror: "replaced" }), desc: "X5 فل أوبشن، مقاعد جلد، تعليق هوائي. صيانة دورية موثقة.", views: 2780, days: 4, status: "published", mine: true },
-  { id: 5, brand: "هيونداي", model: "النترا", trim: "سمارت", year: 2022, price: 72000, km: 45000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "الدمام", color: "فضي", engine: "1.6L", body: "سيدان", img: IMG.hyundai, seller: "محمد الشمري", phone: "0534445566", parts: P({ trunk: "painted", ffender: "putty" }), desc: "النترا اقتصادية ممتازة، مالك أول، استخدام شخصي.", views: 1950, days: 3, status: "published" },
-  { id: 6, brand: "نيسان", model: "باترول", trim: "بلاتينوم", year: 2023, price: 310000, km: 8000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "الرياض", color: "أبيض", engine: "4.0L V6", body: "SUV", img: IMG.nissan, feat: true, seller: "معرض النخبة", verified: true, phone: "0551234567", parts: P({}), desc: "باترول بلاتينوم كأنه جديد، ثلاجة، شاشات خلفية.", views: 6700, days: 1, status: "published", mine: true },
-  { id: 7, brand: "أودي", model: "A6", trim: "45 TFSI", year: 2020, price: 168000, km: 72000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "دبي", color: "رمادي", engine: "2.0L", body: "سيدان", img: IMG.audi, seller: "الإمارات موتورز", verified: true, phone: "+971501234567", parts: P({ roof: "painted", ffender: "replaced", bumperr: "putty" }), desc: "أودي A6 كواترو، حالة ممتازة، فحص شامل متوفر.", views: 2210, days: 6, status: "published" },
-  { id: 8, brand: "فورد", model: "F-150", trim: "رابتور", year: 2022, price: 298000, km: 31000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "الرياض", color: "أبيض", engine: "3.5L V6", body: "بيك أب", img: IMG.ford, seller: "الخليج للسيارات", verified: true, phone: "0509876543", parts: P({ ffender: "painted" }), desc: "رابتور جاهز للبر، تعليق فوكس، إضاءات LED إضافية.", views: 4100, days: 5, status: "published" },
-  { id: 9, brand: "BYD", model: "Atto 3", trim: "Flagship", year: 2024, price: 108000, km: 0, cond: "new", fuel: "كهرباء", trans: "أوتوماتيك", city: "جدة", color: "أزرق", engine: "كهربائي", body: "SUV", img: IMG.byd, seller: "BYD السعودية", verified: true, phone: "0557778899", parts: P({}), desc: "BYD Atto 3 جديدة، ضمان 6 سنوات على البطارية، شاحن منزلي مجاني.", views: 3300, days: 2, status: "published" },
-  { id: 10, brand: "هوندا", model: "أكورد", trim: "تورينج", year: 2021, price: 96000, km: 61000, cond: "used", fuel: "هجين", trans: "أوتوماتيك", city: "مكة", color: "أسود", engine: "2.0L هجين", body: "سيدان", img: IMG.honda, seller: "سارة العتيبي", phone: "0542223344", parts: P({ fdoor: "painted", bumperf: "replaced" }), desc: "أكورد هجين اقتصادية وفاخرة، بطارية مفحوصة.", views: 1680, days: 7, status: "sold", mine: true },
-  { id: 11, brand: "كيا", model: "K5", trim: "GT-Line", year: 2023, price: 89000, km: 19000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "المدينة", color: "أحمر", engine: "1.6L", body: "سيدان", img: IMG.kia, seller: "معرض النخبة", verified: true, phone: "0551234567", parts: P({}), desc: "K5 جي تي لاين، لون مميز، حالة ممتازة من الداخل والخارج.", views: 1450, days: 3, status: "pending", mine: true },
-  { id: 12, brand: "تويوتا", model: "لاندكروزر", trim: "GXR", year: 2024, price: 385000, km: 5000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "الرياض", color: "أبيض", engine: "3.5L V6", body: "SUV", img: IMG.toyota, feat: true, seller: "الخليج للسيارات", verified: true, phone: "0509876543", parts: P({}), desc: "لاندكروزر GXR توين تيربو، شبه جديد، تحت الضمان.", views: 7200, days: 0, status: "published" },
-  { id: 13, brand: "هيونداي", model: "توسان", trim: "سمارت", year: 2021, price: 84000, km: 58000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "جدة", color: "رمادي", engine: "2.0L", body: "SUV", img: IMG.tucson, seller: "عبدالله محمد", phone: "0561112233", parts: P({ bumperf: "painted" }), desc: "توسان عائلية مريحة، صيانة منتظمة.", views: 980, days: 8, status: "rejected", mine: true, reason: "صور غير واضحة — أعد رفع صور أوضح للهيكل" },
+  { id: 1, brand: "تويوتا", model: "كامري", trim: "GLE", year: 2023, price: 15800000, km: 12000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "دمشق", color: "رمادي", engine: "2.5L", body: "سيدان", img: IMG.camry, feat: true, seller: "معرض النخبة", verified: true, phone: "+963955123456", parts: P({ hood: "painted", rfender: "putty", bumperr: "replaced" }), desc: "كامري GLE فل كامل، صيانة وكالة، إطارات جديدة، بدون حوادث جسيمة. الرش على غطاء المحرك تجميلي فقط.", views: 3421, days: 2, status: "published", mine: true },
+  { id: 2, brand: "مرسيدس", model: "C-Class", trim: "C200", year: 2022, price: 28800000, km: 28000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "حلب", color: "أسود", engine: "2.0L", body: "سيدان", img: IMG.merc, feat: true, seller: "الخليج للسيارات", verified: true, phone: "+963950987654", parts: P({ rdoor: "painted", bumperf: "painted" }), desc: "مرسيدس C200 بحالة الوكالة، فتحة بانوراما، شاشة كبيرة، ضمان ساري.", views: 5102, days: 1, status: "published" },
+  { id: 3, brand: "تسلا", model: "Model 3", trim: "Long Range", year: 2024, price: 22600000, km: 0, cond: "new", fuel: "كهرباء", trans: "أوتوماتيك", city: "دمشق", color: "أحمر", engine: "كهربائي", body: "سيدان", img: IMG.tesla, feat: true, seller: "تسلا سوريا", verified: true, phone: "+963955000111", parts: P({}), desc: "جديدة تماماً، مدى 602 كم، قيادة ذاتية، شحن مجاني سنة. متاحة للتجربة.", views: 8900, days: 0, status: "published" },
+  { id: 4, brand: "BMW", model: "X5", trim: "xDrive40i", year: 2021, price: 35500000, km: 54000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "حمص", color: "أزرق", engine: "3.0L", body: "SUV", img: IMG.bmw, seller: "عبدالله محمد", verified: true, phone: "+963956111223", parts: P({ hood: "painted", fdoor: "putty", bumperr: "painted", mirror: "replaced" }), desc: "X5 فل أوبشن، مقاعد جلد، تعليق هوائي. صيانة دورية موثقة.", views: 2780, days: 4, status: "published", mine: true },
+  { id: 5, brand: "هيونداي", model: "النترا", trim: "سمارت", year: 2022, price: 9650000, km: 45000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "اللاذقية", color: "فضي", engine: "1.6L", body: "سيدان", img: IMG.hyundai, seller: "محمد الشمري", phone: "+963953444556", parts: P({ trunk: "painted", ffender: "putty" }), desc: "النترا اقتصادية ممتازة، مالك أول، استخدام شخصي.", views: 1950, days: 3, status: "published" },
+  { id: 6, brand: "نيسان", model: "باترول", trim: "بلاتينوم", year: 2023, price: 41500000, km: 8000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "دمشق", color: "أبيض", engine: "4.0L V6", body: "SUV", img: IMG.nissan, feat: true, seller: "معرض النخبة", verified: true, phone: "+963955123456", parts: P({}), desc: "باترول بلاتينوم كأنه جديد، ثلاجة، شاشات خلفية.", views: 6700, days: 1, status: "published", mine: true },
+  { id: 7, brand: "أودي", model: "A6", trim: "45 TFSI", year: 2020, price: 22500000, km: 72000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "طرطوس", color: "رمادي", engine: "2.0L", body: "سيدان", img: IMG.audi, seller: "الساحل للسيارات", verified: true, phone: "+963950123456", parts: P({ roof: "painted", ffender: "replaced", bumperr: "putty" }), desc: "أودي A6 كواترو، حالة ممتازة، فحص شامل متوفر.", views: 2210, days: 6, status: "published" },
+  { id: 8, brand: "فورد", model: "F-150", trim: "رابتور", year: 2022, price: 39900000, km: 31000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "حماة", color: "أبيض", engine: "3.5L V6", body: "بيك أب", img: IMG.ford, seller: "الخليج للسيارات", verified: true, phone: "+963950987654", parts: P({ ffender: "painted" }), desc: "رابتور جاهز للبر، تعليق فوكس، إضاءات LED إضافية.", views: 4100, days: 5, status: "published" },
+  { id: 9, brand: "BYD", model: "Atto 3", trim: "Flagship", year: 2024, price: 14500000, km: 0, cond: "new", fuel: "كهرباء", trans: "أوتوماتيك", city: "دمشق", color: "أزرق", engine: "كهربائي", body: "SUV", img: IMG.byd, seller: "BYD سوريا", verified: true, phone: "+963955777889", parts: P({}), desc: "BYD Atto 3 جديدة، ضمان 6 سنوات على البطارية، شاحن منزلي مجاني.", views: 3300, days: 2, status: "published" },
+  { id: 10, brand: "هوندا", model: "أكورد", trim: "تورينج", year: 2021, price: 12900000, km: 61000, cond: "used", fuel: "هجين", trans: "أوتوماتيك", city: "حلب", color: "أسود", engine: "2.0L هجين", body: "سيدان", img: IMG.honda, seller: "سارة العتيبي", phone: "+963954222334", parts: P({ fdoor: "painted", bumperf: "replaced" }), desc: "أكورد هجين اقتصادية وفاخرة، بطارية مفحوصة.", views: 1680, days: 7, status: "sold", mine: true },
+  { id: 11, brand: "كيا", model: "K5", trim: "GT-Line", year: 2023, price: 11900000, km: 19000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "إدلب", color: "أحمر", engine: "1.6L", body: "سيدان", img: IMG.kia, seller: "معرض النخبة", verified: true, phone: "+963955123456", parts: P({}), desc: "K5 جي تي لاين، لون مميز، حالة ممتازة من الداخل والخارج.", views: 1450, days: 3, status: "pending", mine: true },
+  { id: 12, brand: "تويوتا", model: "لاندكروزر", trim: "GXR", year: 2024, price: 51600000, km: 5000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "دمشق", color: "أبيض", engine: "3.5L V6", body: "SUV", img: IMG.toyota, feat: true, seller: "الخليج للسيارات", verified: true, phone: "+963950987654", parts: P({}), desc: "لاندكروزر GXR توين تيربو، شبه جديد، تحت الضمان.", views: 7200, days: 0, status: "published" },
+  { id: 13, brand: "هيونداي", model: "توسان", trim: "سمارت", year: 2021, price: 11250000, km: 58000, cond: "used", fuel: "بنزين", trans: "أوتوماتيك", city: "درعا", color: "رمادي", engine: "2.0L", body: "SUV", img: IMG.tucson, seller: "عبدالله محمد", phone: "+963956111223", parts: P({ bumperf: "painted" }), desc: "توسان عائلية مريحة، صيانة منتظمة.", views: 980, days: 8, status: "rejected", mine: true, reason: "صور غير واضحة — أعد رفع صور أوضح للهيكل" },
 ];
 
 export const fmt = (n: number) => Number(n).toLocaleString("en-US");
@@ -97,17 +106,17 @@ export const SEED_CONVS: Conversation[] = [
     { from: "them", text: "تمام، أرسل لك الموقع. السعر نهائي؟", time: "10:27 ص" },
   ]},
   { id: 2, name: "الخليج للسيارات", car: "مرسيدس C200 · 2022", last: "السعر قابل للتفاوض البسيط", time: "قبل ساعة", unread: 1, msgs: [
-    { from: "them", text: "أهلاً بك! المرسيدس متاحة للمعاينة في جدة", time: "9:10 ص" },
+    { from: "them", text: "أهلاً بك! المرسيدس متاحة للمعاينة في حلب", time: "9:10 ص" },
     { from: "me", text: "هل السعر نهائي أم قابل للتفاوض؟", time: "9:15 ص" },
     { from: "them", text: "السعر قابل للتفاوض البسيط للجادين", time: "9:18 ص" },
   ]},
   { id: 3, name: "محمد الشمري", car: "هيونداي النترا · 2022", last: "السيارة موجودة، تفضل للمعاينة", time: "أمس", unread: 0, msgs: [
-    { from: "them", text: "السيارة موجودة، تفضل للمعاينة في الدمام", time: "أمس" },
+    { from: "them", text: "السيارة موجودة، تفضل للمعاينة في اللاذقية", time: "أمس" },
   ]},
 ];
 export const SEED_NOTIFS = [
-  { icon: "🔔", title: "سيارة مطابقة لبحثك المحفوظ", body: "تويوتا كامري 2023 بسعر 118,000 ر.س في الرياض — أقل من حدك!", time: "قبل 5 دقائق", unread: true },
+  { icon: "🔔", title: "سيارة مطابقة لبحثك المحفوظ", body: "تويوتا كامري 2023 بسعر 15,800,000 ل.س في دمشق — أقل من حدك!", time: "قبل 5 دقائق", unread: true },
   { icon: "💬", title: "رسالة جديدة من معرض النخبة", body: "تمام، أرسل لك الموقع لمعاينة الكامري...", time: "قبل 10 دقائق", unread: true },
   { icon: "✅", title: "تمت الموافقة على إعلانك", body: "نيسان باترول بلاتينوم 2023 أصبح منشوراً الآن", time: "قبل ساعتين", unread: false },
-  { icon: "⭐", title: "انخفض سعر سيارة أعجبتك", body: "BMW X5 أصبحت بـ 265,000 ر.س (خصم 10,000)", time: "أمس", unread: false },
+  { icon: "⭐", title: "انخفض سعر سيارة أعجبتك", body: "BMW X5 أصبحت بـ 35,500,000 ل.س (خصم 1,300,000 ل.س)", time: "أمس", unread: false },
 ];

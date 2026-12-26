@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Heart, Scale, Check, BadgeCheck, SearchX, WifiOff, CarFront } from "lucide-react";
 import { toast } from "sonner";
-import { PARTS, PART_STATES, bodyScore, carName, fmt, usd, type Car, type PartState } from "@/data";
+import { LOCAL_SYMBOL, PARTS, PART_STATES, bodyScore, carName, fmt, usd, type Car, type PartState } from "@/data";
 import { cn } from "@/lib/utils";
 
 export function CarCard({ car, fav, cmp, onFav, onCmp, onOpen }: {
@@ -22,8 +22,8 @@ export function CarCard({ car, fav, cmp, onFav, onCmp, onOpen }: {
       </div>
       <div className="p-3.5">
         <h3 className="line-clamp-2 min-h-10 text-sm font-extrabold leading-5">{carName(car)} · {car.year}</h3>
-        <div className="mt-1 text-brand text-[17px] font-black">{fmt(car.price)} ر.س</div>
-        <div className="text-[11px] font-semibold text-muted-foreground">≈ ${fmt(usd(car.price))} دولار</div>
+        <div className="mt-1 text-brand text-[17px] font-black">{fmt(car.price)} {LOCAL_SYMBOL}</div>
+        <div className="text-[11px] font-semibold text-muted-foreground">≈ ${fmt(usd(car.price))} دولار أمريكي</div>
         <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold text-muted-foreground">
           <span className="rounded-md bg-muted px-2 py-0.5">🛣️ {fmt(car.km)} كم</span>
           <span className="rounded-md bg-muted px-2 py-0.5">⛽ {car.fuel}</span>

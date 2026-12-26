@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { BarChart3, Bell, Check, ChevronLeft, Heart, ImagePlus, LayoutGrid, MessageCircle, Moon, Phone, Scale, Search, ShieldCheck, Sun, TrendingUp, Users, X } from "lucide-react";
 import { toast } from "sonner";
-import { BRANDS, CITIES, IMG, SEED_NOTIFS, bodyScore, carName, fmt, usd, allOriginal, type Car, type PartState } from "@/data";
+import { BRANDS, CITIES, IMG, LOCAL_SYMBOL, SEED_NOTIFS, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_LINK, bodyScore, carName, fmt, usd, allOriginal, type Car, type PartState } from "@/data";
 import { useStore } from "@/store";
 import { BodyDiagram, CarCard, EmptyState, Verified } from "@/components/widgets";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -20,7 +20,7 @@ export function SellPage() {
   const [model, setModel] = useState("كامري");
   const [year, setYear] = useState("2022");
   const [cond, setCond] = useState<"new" | "used">("used");
-  const [city, setCity] = useState("الرياض");
+  const [city, setCity] = useState("دمشق");
   const [price, setPrice] = useState("");
   const [km, setKm] = useState("");
   const [fuel, setFuel] = useState("بنزين");
@@ -70,7 +70,7 @@ export function SellPage() {
     const nc: Car = {
       id: Date.now(), brand, model, trim: "GLX", year: +year, price: +price, km: +km || 0,
       cond, fuel, trans, city, color, engine, body: "سيدان", img: photos[0] ?? IMG.camry,
-      seller: "أنت (عبدالله محمد)", verified: true, phone: "0551234567", parts,
+      seller: "أنت (عبدالله محمد)", verified: true, phone: "+963955123456", parts,
       desc: desc || "سيارة بحالة ممتازة، صيانة دورية، جاهزة للفحص.", views: 0, days: 0, status: "pending", mine: true,
     };
     setCars([nc, ...cars]);
@@ -119,7 +119,7 @@ export function SellPage() {
         {step === 1 && (
           <div className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
-              <label><span className={lbl}>السعر (ر.س) *</span><input className={inp} type="number" inputMode="numeric" placeholder="85,000" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+              <label><span className={lbl}>السعر (ل.س — ليرة سورية جديدة) *</span><input className={inp} type="number" inputMode="numeric" placeholder="15,800,000" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
               <label><span className={lbl}>الكيلومترات</span><input className={inp} type="number" inputMode="numeric" placeholder="45,000" value={km} onChange={(e) => setKm(e.target.value)} /></label>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -209,7 +209,7 @@ export function ComparePage() {
       action={<Link href="/favorites" className="rounded-xl bg-brand px-5 py-2.5 font-extrabold text-white">اذهب للمفضلة</Link>} /></div>;
   }
   const rows: { label: string; f: (c: Car) => string; best?: (c: Car) => number; lower?: boolean }[] = [
-    { label: "السعر", f: (c) => `${fmt(c.price)} ر.س`, best: (c) => c.price, lower: true },
+    { label: "السعر", f: (c) => `${fmt(c.price)} ${LOCAL_SYMBOL} (≈ $${fmt(usd(c.price))})`, best: (c) => c.price, lower: true },
     { label: "السنة", f: (c) => `${c.year}`, best: (c) => c.year },
     { label: "الكيلومترات", f: (c) => `${fmt(c.km)} كم`, best: (c) => c.km, lower: true },
     { label: "الوقود", f: (c) => c.fuel },
@@ -231,7 +231,7 @@ export function ComparePage() {
                 <th key={c.id} className="p-3 text-center">
                   <img src={c.img} alt="" className="h-20 w-full rounded-xl object-cover" />
                   <div className="mt-2 font-black">{carName(c)}</div>
-                  <div className="text-xs font-bold text-brand">{fmt(c.price)} ر.س</div>
+                  <div className="text-xs font-bold text-brand">{fmt(c.price)} {LOCAL_SYMBOL} <span className="text-muted-foreground">≈ ${fmt(usd(c.price))}</span></div>
                 </th>
               ))}
             </tr>
@@ -313,7 +313,7 @@ export function ChatsPage() {
                   <b className="block text-sm">{active.name}</b>
                   <span className="text-[11px] font-bold text-emerald-600">● متصل الآن · {active.car}</span>
                 </div>
-                <a href="tel:0551234567" className="grid h-10 w-10 place-items-center rounded-xl bg-muted"><Phone className="h-4.5 w-4.5" /></a>
+                <a href="tel:+963955123456" className="grid h-10 w-10 place-items-center rounded-xl bg-muted"><Phone className="h-4.5 w-4.5" /></a>
               </div>
               <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#EAF0F8] p-4 dark:bg-navy/40" style={{ maxHeight: 520 }}>
                 {active.msgs.map((m, i) => (
@@ -369,14 +369,14 @@ export function ProfilePage() {
         <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-brand text-2xl font-black">ع</span>
         <div className="flex-1">
           <b className="flex items-center gap-1.5 text-xl font-black">عبدالله محمد <Verified /></b>
-          <p className="text-sm text-slate-300">معرض النخبة للسيارات · الرياض</p>
+          <p className="text-sm text-slate-300">معرض النخبة للسيارات · دمشق</p>
           <p className="text-sm font-bold text-orange-200">عضو منذ 2021 · ⭐ 4.9 (132 تقييم)</p>
         </div>
         <button onClick={() => navigate("/sell")} className="rounded-xl bg-brand px-5 py-3 font-extrabold text-white">+ أضف إعلان</button>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[[String(mine.filter((c) => c.status === "published").length), "إعلانات منشورة"], [String(mine.filter((c) => c.status === "pending").length), "قيد المراجعة"], ["18", "محادثة جديدة"], ["💰 2.4M", "ر.س مبيعات هذا العام"]].map(([v, l]) => (
+        {[[String(mine.filter((c) => c.status === "published").length), "إعلانات منشورة"], [String(mine.filter((c) => c.status === "pending").length), "قيد المراجعة"], ["18", "محادثة جديدة"], ["💰 2.4M ل.س", "مبيعات هذا العام"]].map(([v, l]) => (
           <div key={l} className="rounded-2xl border border-border bg-card p-4 text-center"><b className="block text-2xl font-black">{v}</b><span className="text-xs font-bold text-muted-foreground">{l}</span></div>
         ))}
       </div>
@@ -394,7 +394,7 @@ export function ProfilePage() {
             <img src={c.img} alt="" onClick={() => navigate(`/car/${c.id}`)} className="h-24 w-32 shrink-0 cursor-pointer rounded-2xl object-cover sm:h-28 sm:w-44" />
             <div className="min-w-0 flex-1 py-1">
               <button onClick={() => navigate(`/car/${c.id}`)} className="text-start font-black hover:text-brand">{carName(c)} · {c.year}</button>
-              <div className="text-brand font-black">{fmt(c.price)} ر.س <small className="font-bold text-muted-foreground">≈ ${fmt(usd(c.price))}</small></div>
+              <div className="text-brand font-black">{fmt(c.price)} {LOCAL_SYMBOL} <small className="font-bold text-muted-foreground">≈ ${fmt(usd(c.price))} دولار</small></div>
               <span className={cn("mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold", STATUS_LBL[c.status ?? "published"].cls)}>{STATUS_LBL[c.status ?? "published"].ar}</span>
               {c.reason && <p className="mt-1.5 text-xs font-bold text-red-500">{c.reason}</p>}
               <p className="mt-1 text-[11px] font-semibold text-muted-foreground">👁 {fmt(c.views)} مشاهدة · 🛣️ {fmt(c.km)} كم</p>
@@ -416,12 +416,21 @@ export function ProfilePage() {
             <ChevronLeft className="h-5 w-5 text-slate-300" />
           </button>
         ))}
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <b className="block text-sm">الدعم والتواصل — متجر السيارات</b>
+          <p className="mt-1 text-xs leading-6 text-muted-foreground">للدعم الفني والاستفسارات تواصل معنا مباشرة:</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="rounded-xl bg-navy px-3.5 py-2 text-xs font-extrabold text-white" dir="ltr">{SUPPORT_EMAIL}</a>
+            <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noreferrer" className="rounded-xl bg-[#22C15E] px-3.5 py-2 text-xs font-extrabold text-white">واتس : <span dir="ltr">{SUPPORT_WHATSAPP_DISPLAY}</span></a>
+          </div>
+          <p className="mt-2 text-[11px] font-semibold text-muted-foreground">السعر بالليرة السورية الجديدة وما يقابلها بالدولار حسب نشرة المصرف المركزي السوري (134 ل.س/دولار)</p>
+        </div>
         <button onClick={toggleTheme} className="flex w-full items-center gap-3.5 rounded-2xl border border-border bg-card p-4 text-start">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-muted text-navy dark:text-white">{theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</span>
           <span className="flex-1"><b className="block text-sm">الوضع الداكن</b><span className="text-xs text-muted-foreground">فاتح / داكن — يُحفظ تلقائياً</span></span>
           <span className={cn("relative h-7 w-12 rounded-full transition", theme === "dark" ? "bg-brand" : "bg-slate-300")}><i className={cn("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", theme === "dark" ? "start-6" : "start-1")} /></span>
         </button>
-        <p className="pt-3 text-center text-[11px] font-semibold text-muted-foreground">أوتو ماركت — نسخة الويب الدائمة · البيانات التجريبية محفوظة على جهازك</p>
+        <p className="pt-3 text-center text-[11px] font-semibold text-muted-foreground">متجر السيارات — نسخة الويب الدائمة · البيانات التجريبية محفوظة على جهازك</p>
       </div>
     </div>
   );
@@ -512,7 +521,7 @@ export function AdminPage() {
               <img src={c.img} alt="" onClick={() => navigate(`/car/${c.id}`)} className="h-14 w-20 cursor-pointer rounded-xl object-cover" />
               <div className="min-w-40 flex-1">
                 <b className="text-sm">{carName(c)} · {c.year}</b>
-                <span className="block text-xs font-semibold text-muted-foreground">{c.seller} · {fmt(c.price)} ر.س · {c.city}</span>
+                <span className="block text-xs font-semibold text-muted-foreground">{c.seller} · {fmt(c.price)} {LOCAL_SYMBOL} · {c.city}</span>
               </div>
               <button onClick={() => moderate(c.id, "published")} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white">موافقة ونشر</button>
               <button onClick={() => moderate(c.id, "rejected")} className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-extrabold text-red-600 dark:bg-red-950">رفض</button>

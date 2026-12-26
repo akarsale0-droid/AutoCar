@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Bell, Bookmark, ChevronLeft, ChevronRight, Eye, Flag, Heart, Phone, Scale, Share2, ShieldOff, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
-import { BRANDS, CITIES, IMG, TYPES, bodyScore, carName, fmt, usd, GALLERY, type Car } from "@/data";
+import { BRANDS, CBS_RATE_DATE, CITIES, IMG, LOCAL_SYMBOL, TYPES, bodyScore, carName, fmt, usd, GALLERY, type Car } from "@/data";
 import { useStore, applyFilters, DEFAULT_FILTERS, type Filters } from "@/store";
 import { BodyDiagram, CarCard, EmptySearch, SectionHead, SkeletonCard, Verified } from "@/components/widgets";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function HomePage() {
           <span className="absolute top-4 start-4 rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-white">🔥 عرض اليوم</span>
           <span className="absolute inset-x-0 bottom-0 p-5 text-white">
             <b className="block text-xl font-black sm:text-2xl">{carName(hero)}</b>
-            <span className="text-sm font-bold text-orange-200">{fmt(hero.price)} ر.س ≈ ${fmt(usd(hero.price))} · {hero.city} · اضغط للتفاصيل ←</span>
+            <span className="text-sm font-bold text-orange-200">{fmt(hero.price)} {LOCAL_SYMBOL} ≈ ${fmt(usd(hero.price))} · {hero.city} · اضغط للتفاصيل ←</span>
           </span>
         </button>
       )}
@@ -70,7 +70,7 @@ export function HomePage() {
         <span className="text-2xl">🔔</span>
         <div className="min-w-48 flex-1">
           <b className="text-navy dark:text-orange-100">تنبيهات البحث الذكية</b>
-          <p className="text-[13px] leading-6 text-orange-900/70 dark:text-orange-200/70">احفظ بحثك وسنعلمك فور نشر سيارة مطابقة — تويوتا كامري 2023 بسعر أقل من 120,000 ر.س</p>
+          <p className="text-[13px] leading-6 text-orange-900/70 dark:text-orange-200/70">احفظ بحثك وسنعلمك فور نشر سيارة مطابقة — تويوتا كامري 2023 بسعر أقل من 16,000,000 ل.س</p>
         </div>
         <button onClick={() => toast.success("تم تفعيل التنبيه لهذا البحث ✓")} className="rounded-xl bg-brand px-4 py-2 text-sm font-extrabold text-white">فعّل التنبيه</button>
       </div>
@@ -81,7 +81,7 @@ export function HomePage() {
       </div>
 
       <div className="mt-12 grid gap-4 rounded-3xl bg-navy p-6 text-white sm:grid-cols-3 sm:p-8">
-        {[["🛡️", "فحص هيكل شفاف", "كل قطعة موثّقة: أصلي، رشّ، معجون، مبدّل — قبل أن تدفع ريالاً واحداً"], ["⚖️", "قارن حتى 3 سيارات", "السعر والسنة والكيلومترات ونظافة الهيكل في جدول واحد واضح"], ["💬", "تواصل آمن", "اتصال وواتساب ومحادثة داخلية مع بائعين موثّقين ومعارض معتمدة"]].map(([i, t, d]) => (
+        {[["🛡️", "فحص هيكل شفاف", "كل قطعة موثّقة: أصلي، رشّ، معجون، مبدّل — قبل أن تدفع ليرة واحدة"], ["⚖️", "قارن حتى 3 سيارات", "السعر والسنة والكيلومترات ونظافة الهيكل في جدول واحد واضح"], ["💬", "تواصل آمن", "اتصال وواتساب ومحادثة داخلية مع بائعين موثّقين ومعارض معتمدة"]].map(([i, t, d]) => (
           <div key={t}><div className="text-3xl">{i}</div><h3 className="mt-2 font-black">{t}</h3><p className="mt-1 text-sm leading-7 text-slate-300">{d}</p></div>
         ))}
       </div>
@@ -102,7 +102,7 @@ export function BrowsePage() {
   const [offline, setOffline] = useState(false);
   const results = useMemo(() => applyFilters(cars, filters, blockedSellers), [cars, filters, blockedSellers]);
   const activeCount = [filters.brand, filters.model, filters.city, filters.fuel, filters.trans, filters.color, filters.type, filters.yearMin].filter(Boolean).length
-    + (filters.priceMax < 600000 ? 1 : 0) + (filters.kmMax < 300000 ? 1 : 0) + (filters.cond !== "all" ? 1 : 0);
+    + (filters.priceMax < 70000000 ? 1 : 0) + (filters.kmMax < 300000 ? 1 : 0) + (filters.cond !== "all" ? 1 : 0);
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   const modelOptions = BRANDS.find((b) => b.n === filters.brand)?.models ?? [];
 
@@ -124,8 +124,9 @@ export function BrowsePage() {
           <option value="">إلى سنة</option>{[...Array(16)].map((_, i) => <option key={i}>{2025 - i}</option>)}
         </select></Field>
       </div>
-      <Field label={<>السعر حتى <span className="text-brand">{filters.priceMax >= 600000 ? "أي سعر" : `${fmt(filters.priceMax)} ر.س`}</span></>}>
-        <input type="range" min={20000} max={600000} step={5000} value={filters.priceMax} onChange={(e) => set({ priceMax: +e.target.value })} className="w-full accent-[#FF6B1A]" />
+      <Field label={<>السعر حتى <span className="text-brand">{filters.priceMax >= 70000000 ? "أي سعر" : `${fmt(filters.priceMax)} ${LOCAL_SYMBOL}`}
+          <span className="block text-[11px] font-semibold text-muted-foreground">السعر بالليرة السورية الجديدة وما يقابلها بالدولار حسب نشرة المصرف المركزي السوري (134 ل.س/دولار · {CBS_RATE_DATE})</span></span></>}>
+        <input type="range" min={5000000} max={70000000} step={500000} value={filters.priceMax} onChange={(e) => set({ priceMax: +e.target.value })} className="w-full accent-[#FF6B1A]" />
       </Field>
       <Field label={<>الكيلومترات حتى <span className="text-brand">{filters.kmMax >= 300000 ? "أي عدد" : `${fmt(filters.kmMax)} كم`}</span></>}>
         <input type="range" min={0} max={300000} step={5000} value={filters.kmMax} onChange={(e) => set({ kmMax: +e.target.value })} className="w-full accent-[#FF6B1A]" />
@@ -269,8 +270,9 @@ export function CarDetailsPage({ id }: { id: number }) {
               <Heart className={cn("h-5 w-5", isFav && "fill-red-500")} />
             </button>
           </div>
-          <div className="mt-2 text-3xl font-black text-brand">{fmt(car.price)} ر.س</div>
+          <div className="mt-2 text-3xl font-black text-brand">{fmt(car.price)} {LOCAL_SYMBOL}</div>
           <div className="text-sm font-bold text-muted-foreground">≈ ${fmt(usd(car.price))} دولار أمريكي · قابل للتفاوض البسيط</div>
+          <div className="mt-1 text-[11px] font-semibold text-muted-foreground">السعر بالليرة السورية الجديدة وما يقابلها بالدولار حسب نشرة المصرف المركزي السوري (134 ل.س/دولار · {CBS_RATE_DATE})</div>
 
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             {spec("📅", `${car.year}`, "السنة")}{spec("🛣️", `${fmt(car.km)} كم`, "العداد")}{spec("⛽", car.fuel, "الوقود")}
@@ -306,7 +308,7 @@ export function CarDetailsPage({ id }: { id: number }) {
             <button onClick={() => setReportOpen(true)} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-2.5 text-[13px] font-extrabold text-red-500"><Flag className="h-4 w-4" /> إبلاغ</button>
             <button onClick={() => { blockSeller(car.seller); navigate("/browse"); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-2.5 text-[13px] font-extrabold text-red-500"><ShieldOff className="h-4 w-4" /> حظر البائع</button>
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Eye className="h-3.5 w-3.5" /> {fmt(car.views)} مشاهدة · إعلان رقم #{car.id} · <Bell className="h-3.5 w-3.5" /> أسعار الدولار تقريبية</p>
+          <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Eye className="h-3.5 w-3.5" /> {fmt(car.views)} مشاهدة · إعلان رقم #{car.id} · <Bell className="h-3.5 w-3.5" /> سعر الصرف الرسمي: 134 ل.س/دولار</p>
         </div>
       </div>
 

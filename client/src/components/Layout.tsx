@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 export function Logo({ dark = false }: { dark?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2.5">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-xl font-black text-white shadow-lg shadow-brand/30">A</span>
+      <img src="/icon.png" alt="متجر السيارات" className="h-10 w-10 rounded-xl object-cover shadow-lg shadow-brand/30" />
       <span className="leading-tight">
-        <b className={cn("block text-[17px] font-black", dark ? "text-white" : "text-navy dark:text-white")}>أوتو ماركت</b>
+        <b className={cn("block text-[17px] font-black", dark ? "text-white" : "text-navy dark:text-white")}>متجر السيارات</b>
         <small className={cn("block text-[11px] font-semibold", dark ? "text-slate-400" : "text-muted-foreground")}>سيارات جديدة ومستعملة</small>
       </span>
     </Link>
@@ -136,13 +136,13 @@ export function Footer() {
         <div>
           <h4 className="mb-3 font-black">الدعم</h4>
           <ul className="space-y-2 text-sm text-slate-300">
-            <li>support@automarket.app</li>
-            <li>واتساب: 0550000000</li>
-            <li><button onClick={() => toast.success("شكراً لتواصلك معنا")} className="text-brand font-bold">راسلنا الآن</button></li>
+            <li><a href="mailto:kenan.awad@gmail.com" className="hover:text-brand" dir="ltr">kenan.awad@gmail.com</a></li>
+            <li>واتس : <a href="https://wa.me/963957372006" target="_blank" rel="noreferrer" className="hover:text-brand" dir="ltr">00963957372006</a></li>
+            <li><a href="https://wa.me/963957372006" target="_blank" rel="noreferrer" className="text-brand font-bold">راسلنا واتساب الآن</a></li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">© 2026 أوتو ماركت — جميع الحقوق محفوظة · الأسعار بالريال السعودي والدولار الأمريكي</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">© 2026 متجر السيارات — جميع الحقوق محفوظة · الأسعار بالليرة السورية الجديدة وما يقابلها بالدولار حسب نشرة المصرف المركزي السوري (134 ل.س/دولار)</div>
     </footer>
   );
 }
