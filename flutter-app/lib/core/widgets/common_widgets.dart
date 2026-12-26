@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../features/cars/car_model.dart';
+import '../config/app_config.dart';
 import '../providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
@@ -66,7 +67,7 @@ class CarCard extends ConsumerWidget {
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 4),
                   Text(Formatters.price(car.price), style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w900, fontSize: 16)),
-                  Text('≈ ${Formatters.price(car.price / 3.75, usd: true)}', style: const TextStyle(color: Colors.grey, fontSize: 11)),
+                  Text('≈ ${Formatters.price(car.price / AppConfig.usdToLocalRate, usd: true)}', style: const TextStyle(color: Colors.grey, fontSize: 11)),
                   const SizedBox(height: 6),
                   Wrap(spacing: 6, runSpacing: 4, children: [
                     _mini('${Formatters.km(car.km)}'),

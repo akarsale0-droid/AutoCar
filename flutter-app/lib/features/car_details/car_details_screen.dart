@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/config/app_config.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -56,7 +57,7 @@ class CarDetailsScreen extends ConsumerWidget {
         Text('📍 ${car.city} · ${car.year}', style: TextStyle(color: Colors.grey.shade600)),
         const SizedBox(height: 6),
         Text(Formatters.price(car.price), style: const TextStyle(color: AppColors.orange, fontSize: 24, fontWeight: FontWeight.w900)),
-        Text('≈ ${Formatters.price(car.price / 3.75, usd: true)} دولار أمريكي', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+        Text('≈ ${Formatters.price(car.price / AppConfig.usdToLocalRate, usd: true)} دولار أمريكي · بسعر المصرف المركزي السوري', style: const TextStyle(color: Colors.grey, fontSize: 13)),
         const SizedBox(height: 14),
         GridView.count(crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), childAspectRatio: 1.05, mainAxisSpacing: 10, crossAxisSpacing: 10, children: [
           _spec('📅', '${car.year}', 'السنة'),

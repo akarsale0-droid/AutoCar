@@ -21,7 +21,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
   final _price = TextEditingController();
   final _km = TextEditingController();
   final _desc = TextEditingController();
-  String _year = '2022', _fuel = 'بنزين', _trans = 'أوتوماتيك', _color = 'أبيض', _engine = '2.0L', _city = 'الرياض', _cond = 'used';
+  String _year = '2022', _fuel = 'بنزين', _trans = 'أوتوماتيك', _color = 'أبيض', _engine = '2.0L', _city = 'دمشق', _cond = 'used';
   List<XFile> _photos = [];
   Map<String, PartState> _parts = BodyParts.allOriginal();
   String _draftAt = '';
@@ -90,11 +90,11 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               Expanded(child: DropdownButtonFormField<String>(value: _cond, decoration: const InputDecoration(labelText: 'الحالة'), items: const [DropdownMenuItem(value: 'used', child: Text('مستعملة')), DropdownMenuItem(value: 'new', child: Text('جديدة'))], onChanged: (v) => setState(() => _cond = v!))),
             ]),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(value: _city, decoration: const InputDecoration(labelText: 'المدينة'), items: const ['الرياض', 'جدة', 'الدمام', 'الخبر', 'مكة', 'المدينة', 'دبي', 'أبوظبي', 'الدوحة', 'بغداد', 'دمشق', 'القاهرة', 'عمّان'].map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) => setState(() => _city = v!)),
+            DropdownButtonFormField<String>(value: _city, decoration: const InputDecoration(labelText: 'المدينة'), items: const ['دمشق', 'حلب', 'حمص', 'اللاذقية', 'طرطوس', 'حماة', 'إدلب', 'درعا', 'السويداء', 'دير الزور', 'الحسكة', 'القامشلي', 'ريف دمشق'].map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) => setState(() => _city = v!)),
           ],
           if (_step == 1) ...[
             Row(children: [
-              Expanded(child: TextField(controller: _price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر (ر.س) *'), onChanged: (_) => _save())),
+              Expanded(child: TextField(controller: _price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر (ليرة سورية جديدة) *'), onChanged: (_) => _save())),
               const SizedBox(width: 10),
               Expanded(child: TextField(controller: _km, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الكيلومترات'), onChanged: (_) => _save())),
             ]),

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/config/app_config.dart';
 import '../../core/providers.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../cars/car_model.dart';
 
@@ -27,7 +30,7 @@ class ProfileScreen extends ConsumerWidget {
                 Text(name, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
                 const Icon(Icons.verified, color: Color(0xFF1D9BF0), size: 18),
               ]),
-              const Text('معرض النخبة للسيارات · الرياض', style: TextStyle(color: Color(0xFF9FB2D0), fontSize: 12)),
+              const Text('معرض النخبة للسيارات · دمشق', style: TextStyle(color: Color(0xFF9FB2D0), fontSize: 12)),
               const Text('عضو منذ 2021 · ⭐ 4.9 (132 تقييم)', style: TextStyle(color: Color(0xFFFFD9C2), fontSize: 12, fontWeight: FontWeight.w700)),
             ])),
           ]),
@@ -55,7 +58,13 @@ class ProfileScreen extends ConsumerWidget {
         if (isAdmin) _row(Icons.admin_panel_settings_outlined, 'لوحة المدير', 'إعلانات، مستخدمون، بلاغات، إحصائيات', () => context.push('/admin')),
         _row(Icons.language, 'اللغة', 'العربية (RTL) / English', () {}),
         _row(Icons.dark_mode_outlined, 'المظهر', 'فاتح / داكن / حسب النظام', () {}),
-        _row(Icons.currency_exchange, 'عملة العرض', 'ر.س + \$ الدولار الأمريكي', () {}),
+        _row(Icons.currency_exchange, 'عملة العرض', 'ليرة سورية جديدة + الدولار الأمريكي', () {}),
+        _row(Icons.account_balance_outlined, 'سعر الصرف الرسمي', AppConfig.exchangeRateSourceAr, () {}),
+        const SizedBox(height: 8),
+        const Text('الدعم والتواصل', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 10),
+        _row(Icons.chat, 'واتساب الدعم', AppConfig.supportWhatsAppDisplay, () => launchUrl(Uri.parse(AppConfig.supportWhatsAppUrl), mode: LaunchMode.externalApplication)),
+        _row(Icons.email_outlined, 'البريد الإلكتروني للدعم', AppConfig.supportEmail, () => launchUrl(Uri.parse(AppConfig.supportEmailUrl))),
         const SizedBox(height: 8),
         OutlinedButton(onPressed: () => ref.read(authStateProvider.notifier).state = false, child: const Text('تسجيل الخروج', style: TextStyle(color: Colors.red))),
       ]),
@@ -70,7 +79,7 @@ class ProfileScreen extends ConsumerWidget {
       return ListTile(
         leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: 56, height: 42, child: Image.network(c.images.firstOrNull ?? '', fit: BoxFit.cover, errorBuilder: (ctx, err, st) => const ColoredBox(color: Color(0xFFDCE7F5))))),
         title: Text('${c.brandName} ${c.modelName} · ${c.year}'),
-        subtitle: Text('${c.price.toInt()} ر.س · 👁 ${c.views}'),
+        subtitle: Text('${Formatters.price(c.price)} · 👁 ${c.views}'),
         trailing: const Icon(Icons.chevron_left),
         onTap: () => context.push('/car/${c.id}'),
       );

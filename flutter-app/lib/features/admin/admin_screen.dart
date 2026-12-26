@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common_widgets.dart';
@@ -56,7 +57,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             Card(child: ListTile(
               leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: 52, height: 40, child: Image.network(c.images.firstOrNull ?? '', fit: BoxFit.cover, errorBuilder: (ctx, err, st) => const ColoredBox(color: Color(0xFFDCE7F5))))),
               title: Text('${c.brandName} ${c.modelName} · ${c.year}'),
-              subtitle: Text('${c.sellerName} · ${c.price.toInt()} ر.س'),
+              subtitle: Text('${c.sellerName} · ${Formatters.price(c.price)}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(icon: const Icon(Icons.check_circle, color: Colors.green), onPressed: () => _act('تمت الموافقة على الإعلان ✓')),
                 IconButton(icon: const Icon(Icons.cancel, color: Colors.red), onPressed: () => _act('تم رفض الإعلان')),

@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('Formatters', () {
     test('dual price shows local + USD', () {
-      final s = Formatters.dualPrice(118000);
-      expect(s, contains('118,000'));
+      // 26,800 SYP (new) at the CBS official rate 134 SYP/USD = $200.
+      final s = Formatters.dualPrice(26800);
+      expect(s, contains('26,800'));
+      expect(s, contains('ل.س'));
       expect(s, contains('\$'));
+      expect(s, contains('200'));
     });
     test('km formatting', () => expect(Formatters.km(45000), '45,000 كم'));
     test('relative date today', () => expect(Formatters.relativeDate(DateTime.now()), 'اليوم'));

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../cars/car_model.dart';
@@ -72,7 +73,7 @@ class FavoritesScreen extends ConsumerWidget {
               for (final c in cars) Expanded(flex: 3, child: Text('${c.brandName} ${c.modelName}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900))),
             ]),
             const Divider(),
-            row('السعر', (c) => '${c.price.toInt()} ر.س', (c) => c.price),
+            row('السعر', (c) => Formatters.price(c.price), (c) => c.price),
             row('السنة', (c) => '${c.year}', (c) => c.year),
             row('الكيلومترات', (c) => '${c.km}', (c) => c.km),
             row('الوقود', (c) => c.fuel, null),

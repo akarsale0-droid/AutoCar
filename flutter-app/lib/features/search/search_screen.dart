@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../cars/car_model.dart';
@@ -112,14 +113,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             const SizedBox(height: 12),
             dropdown('ناقل الحركة', f.transmission, const ['أوتوماتيك', 'عادي'], (v) => f = f.copyWith(transmission: v)),
             const SizedBox(height: 12),
-            dropdown('المدينة', f.city, const ['الرياض', 'جدة', 'الدمام', 'الخبر', 'مكة', 'المدينة', 'دبي', 'أبوظبي', 'الدوحة', 'بغداد', 'دمشق', 'القاهرة', 'عمّان'], (v) => f = f.copyWith(city: v)),
+            dropdown('المدينة', f.city, const ['دمشق', 'حلب', 'حمص', 'اللاذقية', 'طرطوس', 'حماة', 'إدلب', 'درعا', 'السويداء', 'دير الزور', 'الحسكة', 'القامشلي', 'ريف دمشق'], (v) => f = f.copyWith(city: v)),
             const SizedBox(height: 12),
             dropdown('اللون', f.color, const ['أبيض', 'أسود', 'فضي', 'أحمر', 'أزرق', 'رمادي'], (v) => f = f.copyWith(color: v)),
             const SizedBox(height: 12),
-            Text('السعر الأقصى: ${f.priceMax == null ? 'أي سعر' : '${f.priceMax!.toInt()} ر.س'}'),
-            Slider(value: f.priceMax ?? 600000, min: 20000, max: 600000, divisions: 58,
-                label: '${(f.priceMax ?? 600000).toInt()}',
-                onChanged: (v) => setSheet(() => f = f.copyWith(priceMax: v >= 600000 ? null : v))),
+            Text('السعر الأقصى: ${f.priceMax == null ? 'أي سعر' : '${Formatters.price(f.priceMax!)}'}'),
+            Slider(value: f.priceMax ?? 10000000, min: 100000, max: 10000000, divisions: 99,
+                label: '${(f.priceMax ?? 10000000).toInt()} ل.س',
+                onChanged: (v) => setSheet(() => f = f.copyWith(priceMax: v >= 10000000 ? null : v))),
             Text('الكيلومترات القصوى: ${f.kmMax == null ? 'أي عدد' : '${f.kmMax} كم'}'),
             Slider(value: (f.kmMax ?? 300000).toDouble(), min: 0, max: 300000, divisions: 60,
                 onChanged: (v) => setSheet(() => f = f.copyWith(kmMax: v >= 300000 ? null : v.toInt()))),

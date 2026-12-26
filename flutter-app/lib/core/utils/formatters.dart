@@ -7,13 +7,14 @@ class Formatters {
 
   static final _num = NumberFormat('#,##0');
 
-  /// e.g. "185,000 ر.س" — or USD when [usd] is true.
+  /// e.g. "25,000 ل.س" (new Syrian pound) — or USD when [usd] is true.
   static String price(num value, {bool usd = false, String locale = 'ar'}) {
     if (usd) return '${_num.format(value)} ${AppConfig.secondaryCurrencySymbol}';
     return '${_num.format(value)} ${AppConfig.localCurrencySymbolAr}';
   }
 
-  /// Dual display: local big, USD small — "185,000 ر.س · $49,333".
+  /// Dual display at the CBS official rate (134 SYP/USD):
+  /// "25,000 ل.س · $187".
   static String dualPrice(num localValue, {String locale = 'ar'}) {
     final usd = localValue / AppConfig.usdToLocalRate;
     return '${price(localValue, locale: locale)}  ·  ${price(usd, usd: true)}';
