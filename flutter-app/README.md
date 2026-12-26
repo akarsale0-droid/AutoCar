@@ -50,6 +50,19 @@ flutter test
 
 ## 6) النشر
 
+- ⚠️ **إلزامي — علم dedup**: نسخة Flutter المستخدمة في البناء تُنتج snapshot
+  بـ `no-dedup_instructions` افتراضيًا، ومحرك الإنتاج يرفضه فيقتل التطبيق فور
+  الفتح (`Flag dedup_instructions is false in snapshot...`). ابنِ دائمًا بهذا العلم:
+  ```bash
+  flutter build apk --release --split-per-abi \
+    --target-platform android-arm64,android-x64 \
+    --extra-gen-snapshot-options=--dedup_instructions
+  ```
+  وتأكد من البصمة داخل الحزمة قبل التسليم:
+  ```bash
+  unzip -p <apk> lib/arm64-v8a/libapp.so | strings | grep SnapshotBuildId -A1
+  # يجب أن تظهر: dedup_instructions  (وليس no-dedup_instructions)
+  ```
 - **Android**: `flutter build appbundle` ثم الرفع إلى Play Console (يحتاج حساب مطوّر + توقيع release)
 - **iOS**: `flutter build ios` ثم Xcode → App Store Connect (يحتاج Apple Developer)
 
