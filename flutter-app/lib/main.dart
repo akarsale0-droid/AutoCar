@@ -8,7 +8,11 @@ import 'core/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initBackend(); // no-op in demo mode (no --dart-define keys)
+  try {
+    await initBackend(); // no-op in demo mode (no --dart-define keys)
+  } catch (_) {
+    // Backend setup must never block the app from opening; fall back to demo mode.
+  }
   runApp(const ProviderScope(child: AutoMarketApp()));
 }
 

@@ -1,4 +1,4 @@
-package com.example.auto_market
+package com.automarket.app
 
 import io.flutter.embedding.android.FlutterActivity
 

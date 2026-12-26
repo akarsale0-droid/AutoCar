@@ -42,8 +42,9 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 500),
     );
 
-    // Tire-skid / drift sound while the car slides in.
-    unawaited(_player.play(AssetSource('sounds/tire_skid.wav')));
+    // Tire-skid / drift sound while the car slides in. Never let an audio
+    // failure crash the splash: the animation must always continue.
+    unawaited(_playSkidSound());
 
     _drive.forward();
     _smoke.forward();
@@ -53,6 +54,15 @@ class _SplashScreenState extends State<SplashScreen>
     });
 
     _navTimer = Timer(_driveDuration + _settleDuration, _goHome);
+  }
+
+  Future<void> _playSkidSound() async {
+    try {
+      await _player.setReleaseMode(ReleaseMode.stop);
+      await _player.play(AssetSource('sounds/tire_skid.wav'));
+    } catch (_) {
+      // Audio is decorative here; ignore any playback failure.
+    }
   }
 
   Future<void> _goHome() async {
