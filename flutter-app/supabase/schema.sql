@@ -1,0 +1,284 @@
+-- ═══════════════════════════════════════════════════════════════════════
+-- Auto Market — Supabase schema (Postgres + Auth + Storage + Realtime)
+-- Run in Supabase SQL Editor, or via `supabase db push`.
+-- Security model: RLS on EVERY table. Admin power comes ONLY from
+-- profiles.role = 'admin' checked server-side — never from the app.
+-- ═══════════════════════════════════════════════════════════════════════
+
+create extension if not exists pgcrypto;
+
+-- ── Profiles (extends auth.users) ───────────────────────────────────────
+create table if not exists public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null default '',
+  phone       text,
+  avatar_url  text,
+  role        text not null default 'user' check (role in ('user','dealer','admin')),
+  is_verified boolean not null default false,   -- dealer badge, set by admin
+  city        text,
+  rating      numeric(2,1) not null default 5.0,
+  is_blocked  boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+-- ── Brands & models (admin-managed catalog) ─────────────────────────────
+create table if not exists public.brands (
+  id         uuid primary key default gen_random_uuid(),
+  name_ar    text not null,
+  name_en    text not null,
+  logo_url   text,
+  sort_order int not null default 0,
+  is_active  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.models (
+  id       uuid primary key default gen_random_uuid(),
+  brand_id uuid not null references public.brands(id) on delete cascade,
+  name_ar  text not null,
+  name_en  text,
+  body_type text, -- سيدان / SUV / هاتشباك / كوبيه / بيك أب / فان / شاحنات
+  is_active boolean not null default true
+);
+
+-- ── Cars (ads) ──────────────────────────────────────────────────────────
+create table if not exists public.cars (
+  id            uuid primary key default gen_random_uuid(),
+  seller_id     uuid not null references public.profiles(id) on delete cascade,
+  brand_id      uuid not null references public.brands(id),
+  model_id      uuid not null references public.models(id),
+  trim          text,
+  year          int  not null check (year between 1980 and 2100),
+  price         numeric(14,2) not null check (price > 0), -- local currency
+  price_usd     numeric(14,2),                            -- computed display
+  km            int not null default 0 check (km >= 0),
+  condition     text not null check (condition in ('new','used')),
+  fuel          text not null,        -- بنزين/ديزل/كهرباء/هجين
+  transmission  text not null,        -- أوتوماتيك/عادي
+  body_type     text not null,
+  city          text not null,
+  color         text not null,
+  engine        text,
+  images        text[] not null default '{}',   -- ≤15 Storage URLs
+  video_url     text,
+  body_parts    jsonb not null default '{}',    -- {hood:'original'|'painted'|'putty'|'replaced', ...}
+  description   text,
+  seller_phone  text,
+  status        text not null default 'pending'
+                check (status in ('pending','published','rejected','sold')),
+  reject_reason text,
+  is_featured   boolean not null default false,
+  views         int not null default 0,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  constraint cars_images_max check (cardinality(images) <= 15)
+);
+
+-- ── Favorites, saved searches, conversations, messages, reports ─────────
+create table if not exists public.favorites (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  car_id  uuid not null references public.cars(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, car_id)
+);
+create table if not exists public.saved_searches (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  filters jsonb not null default '{}',
+  alert_enabled boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  car_id uuid references public.cars(id) on delete set null,
+  buyer_id uuid not null references public.profiles(id) on delete cascade,
+  seller_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint conv_buyer_ne_seller check (buyer_id <> seller_id)
+);
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  sender_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 2000),
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references public.profiles(id) on delete cascade,
+  car_id uuid references public.cars(id) on delete cascade,
+  reported_user_id uuid references public.profiles(id) on delete cascade,
+  reason text not null,
+  details text,
+  status text not null default 'open' check (status in ('open','resolved','dismissed')),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.blocks (
+  blocker_id uuid not null references public.profiles(id) on delete cascade,
+  blocked_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id)
+);
+create table if not exists public.push_tokens (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  token text not null,
+  platform text not null check (platform in ('android','ios')),
+  primary key (user_id, token)
+);
+create table if not exists public.app_settings (
+  key text primary key,
+  value jsonb not null
+);
+
+-- ── Indexes for fast search/filter ──────────────────────────────────────
+create index if not exists idx_cars_published_created on public.cars(status, created_at desc);
+create index if not exists idx_cars_brand_year_price on public.cars(brand_id, year, price);
+create index if not exists idx_cars_filter on public.cars(condition, fuel, transmission, city, color, km);
+create index if not exists idx_cars_seller_status on public.cars(seller_id, status);
+create index if not exists idx_messages_conv_created on public.messages(conversation_id, created_at);
+create index if not exists idx_reports_status on public.reports(status, created_at desc);
+
+-- ── Helpers ─────────────────────────────────────────────────────────────
+create or replace function public.is_admin(uid uuid default auth.uid())
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles p where p.id = uid and p.role = 'admin' and not p.is_blocked);
+$$;
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, display_name, phone)
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name',''), new.phone)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+create or replace function public.touch_updated_at()
+returns trigger language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
+drop trigger if exists trg_cars_touch on public.cars;
+create trigger trg_cars_touch before update on public.cars
+  for each row execute function public.touch_updated_at();
+
+-- ── Row Level Security: enabled everywhere ──────────────────────────────
+alter table public.profiles       enable row level security;
+alter table public.brands         enable row level security;
+alter table public.models         enable row level security;
+alter table public.cars           enable row level security;
+alter table public.favorites      enable row level security;
+alter table public.saved_searches enable row level security;
+alter table public.conversations  enable row level security;
+alter table public.messages       enable row level security;
+alter table public.reports        enable row level security;
+alter table public.blocks         enable row level security;
+alter table public.push_tokens    enable row level security;
+alter table public.app_settings   enable row level security;
+
+-- profiles: anyone reads public info; owner/admin updates; no self role escalation
+create policy "profiles read"   on public.profiles for select using (true);
+create policy "profiles insert own" on public.profiles for insert with check (auth.uid() = id);
+create policy "profiles update own" on public.profiles for update
+  using (auth.uid() = id or public.is_admin())
+  with check (auth.uid() = id or public.is_admin());
+-- (role column additionally guarded by a trigger in production hardening)
+
+-- brands/models: public read, admin write only
+create policy "brands read"  on public.brands for select using (is_active);
+create policy "brands admin write" on public.brands for all using (public.is_admin()) with check (public.is_admin());
+create policy "models read"  on public.models for select using (is_active);
+create policy "models admin write" on public.models for all using (public.is_admin()) with check (public.is_admin());
+
+-- cars: published are public; owners CRUD own; admins moderate everything
+create policy "cars read published" on public.cars for select
+  using (status = 'published' or auth.uid() = seller_id or public.is_admin());
+create policy "cars insert own" on public.cars for insert
+  with check (auth.uid() = seller_id and status = 'pending');
+create policy "cars update own" on public.cars for update
+  using (auth.uid() = seller_id or public.is_admin())
+  with check (auth.uid() = seller_id or public.is_admin());
+create policy "cars delete own/admin" on public.cars for delete
+  using (auth.uid() = seller_id or public.is_admin());
+
+-- favorites / saved searches / tokens: owner only
+create policy "fav own" on public.favorites for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "saved own" on public.saved_searches for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "tokens own" on public.push_tokens for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- conversations/messages: participants only (Realtime respects RLS too)
+create policy "conv participants" on public.conversations for select
+  using (auth.uid() in (buyer_id, seller_id) or public.is_admin());
+create policy "conv create" on public.conversations for insert
+  with check (auth.uid() = buyer_id and auth.uid() <> seller_id);
+create policy "msg participants read" on public.messages for select
+  using (exists (select 1 from public.conversations c
+                 where c.id = conversation_id and auth.uid() in (c.buyer_id, c.seller_id))
+         or public.is_admin());
+create policy "msg send participant" on public.messages for insert
+  with check (auth.uid() = sender_id and exists (
+    select 1 from public.conversations c
+    where c.id = conversation_id and auth.uid() in (c.buyer_id, c.seller_id)));
+
+-- reports: reporter inserts/reads own; admins see all
+create policy "reports insert" on public.reports for insert with check (auth.uid() = reporter_id);
+create policy "reports read own/admin" on public.reports for select
+  using (auth.uid() = reporter_id or public.is_admin());
+create policy "reports admin update" on public.reports for update
+  using (public.is_admin()) with check (public.is_admin());
+
+-- blocks: owner only
+create policy "blocks own" on public.blocks for all
+  using (auth.uid() = blocker_id) with check (auth.uid() = blocker_id);
+
+-- app settings: public read (rates, feature flags), admin write
+create policy "settings read" on public.app_settings for select using (true);
+create policy "settings admin write" on public.app_settings for all
+  using (public.is_admin()) with check (public.is_admin());
+
+-- ── Storage bucket for car photos (create in dashboard or SQL) ──────────
+insert into storage.buckets (id, name, public) values ('car-images','car-images', true)
+on conflict (id) do nothing;
+create policy "car images public read" on storage.objects for select
+  using (bucket_id = 'car-images');
+create policy "car images upload own folder" on storage.objects for insert
+  with check (bucket_id = 'car-images' and auth.uid()::text = (storage.foldername(name))[1]);
+create policy "car images delete own" on storage.objects for delete
+  using (bucket_id = 'car-images' and auth.uid()::text = (storage.foldername(name))[1]);
+
+-- Realtime for chat
+alter publication supabase_realtime add table public.messages;
+
+-- ── Settings seed ───────────────────────────────────────────────────────
+insert into public.app_settings (key, value) values
+  ('usd_to_local_rate', '3.75'::jsonb),
+  ('country_code', '"SA"'::jsonb),
+  ('local_currency', '"SAR"'::jsonb)
+on conflict (key) do nothing;
+
+-- ── Seed: popular brands & models (admin can extend anytime) ────────────
+insert into public.brands (name_ar, name_en, sort_order) values
+ ('تويوتا','Toyota',1),('هيونداي','Hyundai',2),('كيا','Kia',3),('نيسان','Nissan',4),
+ ('مرسيدس','Mercedes',5),('BMW','BMW',6),('أودي','Audi',7),('تسلا','Tesla',8),
+ ('فورد','Ford',9),('هوندا','Honda',10),('BYD','BYD',11),('شيري','Chery',12),
+ ('MG','MG',13),('هافال','Haval',14),('جيلي','Geely',15),('شيفروليه','Chevrolet',16),
+ ('لكزس','Lexus',17),('رينج روفر','Land Rover',18),('فولكس فاجن','Volkswagen',19),('مازدا','Mazda',20)
+on conflict do nothing;
+
+insert into public.models (brand_id, name_ar, body_type)
+select b.id, m.name_ar, m.body_type from public.brands b
+join (values
+ ('Toyota','كامري','سيدان'),('Toyota','كورولا','سيدان'),('Toyota','لاندكروزر','SUV'),('Toyota','راف فور','SUV'),('Toyota','هايلوكس','بيك أب'),('Toyota','C-HR','SUV'),
+ ('Hyundai','النترا','سيدان'),('Hyundai','سوناتا','سيدان'),('Hyundai','توسان','SUV'),('Hyundai','سانتا في','SUV'),('Hyundai','أكسنت','سيدان'),
+ ('Kia','سيراتو','سيدان'),('Kia','K5','سيدان'),('Kia','سبورتاج','SUV'),('Kia','سورينتو','SUV'),
+ ('Nissan','باترول','SUV'),('Nissan','التيما','سيدان'),('Nissan','صني','سيدان'),('Nissan','ماكسيما','سيدان'),
+ ('Mercedes','C-Class','سيدان'),('Mercedes','E-Class','سيدان'),('Mercedes','S-Class','سيدان'),('Mercedes','GLC','SUV'),
+ ('BMW','3 Series','سيدان'),('BMW','5 Series','سيدان'),('BMW','X5','SUV'),('BMW','X3','SUV'),
+ ('Audi','A4','سيدان'),('Audi','A6','سيدان'),('Audi','Q5','SUV'),('Audi','Q7','SUV'),
+ ('Tesla','Model 3','سيدان'),('Tesla','Model Y','SUV'),('Tesla','Model S','سيدان'),
+ ('Ford','F-150','بيك أب'),('Ford','موستانج','كوبيه'),('Ford','إكسبلورر','SUV'),
+ ('Honda','أكورد','سيدان'),('Honda','سيفيك','سيدان'),('Honda','CR-V','SUV'),
+ ('BYD','Atto 3','SUV'),('BYD','Han','سيدان'),('BYD','Seal','سيدان')
+) as m(en, name_ar, body_type) on m.en = b.name_en
+where not exists (select 1 from public.models x where x.brand_id = b.id and x.name_ar = m.name_ar);

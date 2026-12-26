@@ -1,0 +1,28 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Android / iOS build outputs
+android/app/build/
+android/.gradle/
+android/local.properties
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Local secrets (never commit real keys)
+.env
+.env.*
+!.env.example
