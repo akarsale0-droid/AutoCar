@@ -69,7 +69,9 @@ class _SplashScreenState extends State<SplashScreen>
     if (_navigated || !mounted) return;
     _navigated = true;
     _navTimer?.cancel();
-    await _player.stop();
+    // Stop the skid sound in the background only: navigation must never
+    // depend on the audio plugin completing (or not throwing/hanging).
+    unawaited(_player.stop().catchError((_) {}));
     if (!mounted) return;
     context.go('/');
   }
@@ -305,7 +307,10 @@ class _Smoke extends StatelessWidget {
     final intensity = t < 0.75 ? 1.0 : (1 - (t - 0.75) / 0.25);
     if (intensity <= 0) return const SizedBox.shrink();
     return IgnorePointer(
-      child: Stack(
+      child: SizedBox(
+        width: 120,
+        height: 80,
+        child: Stack(
         clipBehavior: Clip.none,
         children: List.generate(7, (i) {
           final phase = (t * 1.6 + i / 7) % 1.0;
@@ -326,6 +331,7 @@ class _Smoke extends StatelessWidget {
             ),
           );
         }),
+        ),
       ),
     );
   }
