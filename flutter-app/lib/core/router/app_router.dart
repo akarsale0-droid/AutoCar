@@ -8,13 +8,15 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/car_details/car_details_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/admin/admin_screen.dart';
-import '../../features/splash/splash_screen.dart';
 
+// NOTE (temporary, per user request 2026-12-26): the animated splash
+// screen is DISABLED and bypassed — the app now opens directly on the
+// home screen ('/'). The splash code is kept in the project
+// (lib/features/splash/) so it can be re-enabled later by restoring
+// `initialLocation: '/splash'` and the SplashScreen import/route.
 final appRouter = GoRouter(
-  initialLocation: '/splash',
+  initialLocation: '/',
   routes: [
-    // Animated welcome screen shown on launch; it then goes to '/'.
-    GoRoute(path: '/splash', builder: (ctx, err) => const SplashScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
           AppShell(navigationShell: navigationShell),
