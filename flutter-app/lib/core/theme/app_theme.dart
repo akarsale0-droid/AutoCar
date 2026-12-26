@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Design system: deep navy + orange, Material 3, Cairo/Tajawal type.
+///
+/// IMPORTANT (launch-crash fix): the theme deliberately uses the platform
+/// font family only. The previous version used google_fonts, which fetches
+/// Cairo from the network at first frame with NO bundled fallback — on
+/// devices with restricted/slow networks that path can fail during startup.
+/// Android's system font renders Arabic correctly out of the box, so the
+/// app now opens instantly and offline-safe on every device.
 class AppColors {
   AppColors._();
   static const navy = Color(0xFF0B1D3A);
@@ -34,26 +40,25 @@ class AppTheme {
       brightness: brightness,
       surface: dark ? const Color(0xFF101A2E) : Colors.white,
     );
-    final textTheme = GoogleFonts.cairoTextTheme(
-      dark ? ThemeData.dark().textTheme : ThemeData.light().textTheme,
-    );
+    final baseText = dark ? ThemeData.dark().textTheme : ThemeData.light().textTheme;
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor:
           dark ? const Color(0xFF0A1428) : const Color(0xFFF4F6FA),
-      textTheme: textTheme.apply(
+      textTheme: baseText.apply(
         bodyColor: dark ? Colors.white : AppColors.navy,
         displayColor: dark ? Colors.white : AppColors.navy,
       ),
-      fontFamily: GoogleFonts.cairo().fontFamily,
+      // Null = platform default (Noto Sans Arabic on Android): always
+      // available, never blocks or fails startup.
       appBarTheme: AppBarTheme(
         elevation: 0,
         backgroundColor: dark ? const Color(0xFF0A1428) : Colors.white,
         foregroundColor: dark ? Colors.white : AppColors.navy,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.cairo(
+        titleTextStyle: TextStyle(
           fontSize: 20, fontWeight: FontWeight.w800,
           color: dark ? Colors.white : AppColors.navy,
         ),
@@ -69,14 +74,14 @@ class AppTheme {
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-          textStyle: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-          textStyle: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -90,7 +95,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        labelStyle: GoogleFonts.cairo(fontWeight: FontWeight.w600),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
       navigationBarTheme: NavigationBarThemeData(
         indicatorColor: AppColors.orange.withValues(alpha: 0.18),

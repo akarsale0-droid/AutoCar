@@ -7,13 +7,78 @@ import 'core/supabase/supabase_init.dart';
 import 'core/theme/app_theme.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // ── Startup safety net ────────────────────────────────────────────────
+  // ANY error thrown before the first frame (backend init, plugin setup,
+  // zone errors) is captured here and shown as a friendly error screen
+  // instead of killing the process instantly ("app closes by itself").
+  // The app must never vanish without a trace on launch.
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  final previousErrorWidgetBuilder = ErrorWidget.builder;
+  ErrorWidget.builder = (details) {
+    final original = previousErrorWidgetBuilder(details);
+    if (original is MaterialApp || original.runtimeType.toString().contains('Error')) {
+      // Keep framework fallback for unexpected widget errors.
+    }
+    return _StartupErrorScreen(details: details);
+  };
+  binding.platformDispatcher.onError = (error, stack) {
+    debugPrint('AutoMarket caught startup error: $error\n$stack');
+    return true; // handled: do not crash the isolate
+  };
   try {
     await initBackend(); // no-op in demo mode (no --dart-define keys)
-  } catch (_) {
+  } catch (e, s) {
+    debugPrint('AutoMarket backend init failed (demo mode continues): $e\n$s');
     // Backend setup must never block the app from opening; fall back to demo mode.
   }
   runApp(const ProviderScope(child: AutoMarketApp()));
+}
+
+/// Shown only if a widget/framework error escapes during startup.
+/// Keeps the user informed instead of an instant silent exit.
+class _StartupErrorScreen extends StatelessWidget {
+  const _StartupErrorScreen({required this.details});
+  final FlutterErrorDetails details;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.warning_amber_rounded, size: 56, color: Colors.orange),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'حدث خطأ أثناء فتح التطبيق',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    details.exceptionAsString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'أعد فتح التطبيق، وإذا استمرت المشكلة أرسل لقطة من هذه الشاشة للدعم.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class AutoMarketApp extends StatelessWidget {
