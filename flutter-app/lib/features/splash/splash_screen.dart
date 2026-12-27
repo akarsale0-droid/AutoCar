@@ -11,9 +11,10 @@ import 'car_painter.dart';
 ///
 /// A metallic-orange crossover (drawn crisply by [SplashCarPainter], with
 /// wheels that rotate in sync with its speed) drifts in from the left with
-/// a tire-skid sound, speed lines and tire smoke, then settles in the
-/// centre as the brand text is revealed. The app then continues
-/// automatically to the home screen. Tap anywhere (or "تخطي") to skip.
+/// an engine sound layered under the tire-skid, speed lines and tire
+/// smoke, then settles in the centre as the brand text is revealed. The
+/// app then continues automatically to the home screen. Tap anywhere
+/// (or "تخطي") to skip.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -30,6 +31,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _smoke;
   late final AnimationController _fade;
   final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _enginePlayer = AudioPlayer();
   bool _navigated = false;
   Timer? _navTimer;
 
@@ -43,9 +45,9 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 650),
     );
 
-    // Tire-skid / drift sound while the car slides in. Never let an audio
-    // failure crash the splash: the animation must always continue.
-    unawaited(_playSkidSound());
+    // Engine + tire-skid sounds while the car slides in. Never let an
+    // audio failure crash the splash: the animation must always continue.
+    unawaited(_playSounds());
 
     _drive.forward();
     _smoke.forward();
@@ -57,7 +59,18 @@ class _SplashScreenState extends State<SplashScreen>
     _navTimer = Timer(_driveDuration + _settleDuration, _goHome);
   }
 
-  Future<void> _playSkidSound() async {
+  Future<void> _playSounds() async {
+    // Engine bed (3.5s, matched to the whole splash timeline) under the
+    // skid scream. The engine is generated loud, so it runs quieter.
+    try {
+      await _enginePlayer.setReleaseMode(ReleaseMode.stop);
+      await _enginePlayer.setVolume(0.35);
+      unawaited(
+        _enginePlayer.play(AssetSource('sounds/engine.wav')),
+      );
+    } catch (_) {
+      // Audio is decorative here; ignore any playback failure.
+    }
     try {
       await _player.setReleaseMode(ReleaseMode.stop);
       await _player.play(AssetSource('sounds/tire_skid.wav'));
@@ -66,13 +79,18 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
+  void _stopSounds() {
+    unawaited(_player.stop().catchError((_) {}));
+    unawaited(_enginePlayer.stop().catchError((_) {}));
+  }
+
   Future<void> _goHome() async {
     if (_navigated || !mounted) return;
     _navigated = true;
     _navTimer?.cancel();
-    // Stop the skid sound in the background only: navigation must never
+    // Stop the sounds in the background only: navigation must never
     // depend on the audio plugin completing (or not throwing/hanging).
-    unawaited(_player.stop().catchError((_) {}));
+    _stopSounds();
     if (!mounted) return;
     context.go('/');
   }
@@ -83,7 +101,9 @@ class _SplashScreenState extends State<SplashScreen>
     _drive.dispose();
     _smoke.dispose();
     _fade.dispose();
+    _stopSounds();
     unawaited(_player.dispose());
+    unawaited(_enginePlayer.dispose());
     super.dispose();
   }
 
