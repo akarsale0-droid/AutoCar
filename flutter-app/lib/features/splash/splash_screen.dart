@@ -9,10 +9,11 @@ import 'car_painter.dart';
 
 /// Animated welcome (splash) screen.
 ///
-/// A green gradient backdrop, an orange car drifts in from the left to the
-/// centre of the screen with a tire-skid sound and smoke puffs, then the app
-/// automatically continues to the home screen. Tap anywhere (or "تخطي") to
-/// skip the animation.
+/// A metallic-orange crossover (drawn crisply by [SplashCarPainter], with
+/// wheels that rotate in sync with its speed) drifts in from the left with
+/// a tire-skid sound, speed lines and tire smoke, then settles in the
+/// centre as the brand text is revealed. The app then continues
+/// automatically to the home screen. Tap anywhere (or "تخطي") to skip.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -39,7 +40,7 @@ class _SplashScreenState extends State<SplashScreen>
     _smoke = AnimationController(vsync: this, duration: _driveDuration);
     _fade = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 650),
     );
 
     // Tire-skid / drift sound while the car slides in. Never let an audio
@@ -49,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen>
     _drive.forward();
     _smoke.forward();
     // Reveal the brand text shortly after the car starts moving.
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
+    Future<void>.delayed(const Duration(milliseconds: 800), () {
       if (mounted) _fade.forward();
     });
 
@@ -89,6 +90,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final roadBottom = size.height * 0.23;
     return GestureDetector(
       onTap: _goHome,
       child: Scaffold(
@@ -99,134 +101,241 @@ class _SplashScreenState extends State<SplashScreen>
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF0E7A3E), Color(0xFF0A5C2E), Color(0xFF06401F)],
+              colors: [Color(0xFF0C4A32), Color(0xFF0A5C2E), Color(0xFF03231A)],
+              stops: [0.0, 0.45, 1.0],
             ),
           ),
           child: Stack(
             children: [
-              // Decorative soft circles
+              // ── Ambient glows ────────────────────────────────────────
               Positioned(
-                top: -70,
-                right: -60,
-                child: _glowBall(220, Colors.white.withValues(alpha: 0.10)),
+                top: -90,
+                right: -70,
+                child: _glowBall(240, Colors.white.withValues(alpha: 0.10)),
               ),
               Positioned(
-                bottom: 120,
-                left: -80,
-                child: _glowBall(260, Colors.white.withValues(alpha: 0.07)),
+                bottom: size.height * 0.30,
+                left: -90,
+                child: _glowBall(270, Colors.white.withValues(alpha: 0.06)),
               ),
-              // Road band near the bottom
+              // Warm halo behind the car so it pops off the backdrop.
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: size.height * 0.24,
-                child: const _Road(),
+                bottom: roadBottom - 40,
+                child: Center(
+                  child: Container(
+                    width: size.width * 0.95,
+                    height: size.width * 0.42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          const Color(0xFFFF6B1A).withValues(alpha: 0.20),
+                          const Color(0xFFFF6B1A).withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              // The drifting car + smoke
+
+              // ── Road + car + smoke + speed lines (one animation) ─────
               AnimatedBuilder(
                 animation: Listenable.merge([_drive, _smoke]),
                 builder: (context, _) {
                   final t = _drive.value;
                   final eased = Curves.easeOutCubic.transform(t);
-                  final carW = size.width * 0.78;
+                  final carW = size.width * 0.88;
+                  final carH = carW * (200 / 440);
                   // From off-screen left to the centre, decelerating.
                   final x = -carW - 24 + eased * (size.width / 2 + 24);
-                  // Drift pose: nose dips, body yaws, slight bounce.
-                  final yaw = (1 - eased) * 0.16;
-                  final dip = (1 - eased) * 0.05;
+                  // Drift pose: nose dips, body yaws, slight bounce —
+                  // all easing away as the car settles.
+                  final yaw = (1 - eased) * 0.14;
+                  final dip = (1 - eased) * 0.045;
                   final bounce = math.sin(t * math.pi * 6) * (1 - eased) * 3;
-                  return Positioned(
-                    left: x,
-                    bottom: size.height * 0.24 + 14 + bounce,
-                    width: carW,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Transform.rotate(
-                          angle: dip,
-                          child: Transform(
-                            transform: Matrix4.identity()
-                              ..setEntry(3, 2, 0.0012)
-                              ..rotateY(-yaw),
-                            alignment: Alignment.center,
-                            child: Image.asset(
-                              'assets/images/splash_car.png',
-                              width: carW,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  SizedBox(
-                                    width: carW,
-                                    height: carW * 0.40,
-                                    child: const CustomPaint(
-                                      painter: SplashCarPainter(),
+                  // Wheels spin with the car's speed (fast → settled).
+                  final wheelAngle = eased * 15.0;
+                  final speedOpacity = (1 - eased).clamp(0.0, 1.0);
+
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: roadBottom,
+                        child: _Road(dashShift: eased * 1400),
+                      ),
+                      // Speed streaks trailing behind the car.
+                      if (speedOpacity > 0.02)
+                        Positioned(
+                          left: math.max(x - carW * 0.28, -40),
+                          bottom: roadBottom + carH * 0.42,
+                          child: _SpeedLines(opacity: speedOpacity),
+                        ),
+                      Positioned(
+                        left: x,
+                        bottom: roadBottom + 16 + bounce,
+                        width: carW,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Transform.rotate(
+                              angle: dip,
+                              child: Transform(
+                                transform: Matrix4.identity()
+                                  ..setEntry(3, 2, 0.0012)
+                                  ..rotateY(-yaw),
+                                alignment: Alignment.center,
+                                child: SizedBox(
+                                  width: carW,
+                                  height: carH,
+                                  child: CustomPaint(
+                                    painter: SplashCarPainter(
+                                      wheelAngle: wheelAngle,
                                     ),
                                   ),
+                                ),
+                              ),
                             ),
-                          ),
+                            // Tire smoke trailing from the rear wheel.
+                            Positioned(
+                              left: carW * 0.12,
+                              bottom: -6,
+                              child: _Smoke(t: _smoke.value),
+                            ),
+                          ],
                         ),
-                        // Tire smoke trailing from the rear wheel.
-                        Positioned(
-                          left: carW * 0.10,
-                          bottom: -6,
-                          child: _Smoke(t: _smoke.value),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   );
                 },
               ),
-              // Brand text (revealed as the car settles)
+
+              // ── Brand text (fades + rises in as the car settles) ─────
               Positioned(
-                top: size.height * 0.13,
-                left: 0,
-                right: 0,
+                top: size.height * 0.11,
+                left: 24,
+                right: 24,
                 child: FadeTransition(
                   opacity: CurvedAnimation(
                     parent: _fade,
                     curve: Curves.easeOut,
                   ),
-                  child: Column(
-                    children: [
-                      Text(
-                        AppConfig.appNameAr,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 42,
-                          fontWeight: FontWeight.w900,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black38,
-                              blurRadius: 14,
-                              offset: Offset(0, 4),
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.18),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(parent: _fade, curve: Curves.easeOut),
+                    ),
+                    child: Column(
+                      children: [
+                        // Small pill badge above the title.
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF6B1A),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Text(
+                            'STORE CAR',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          AppConfig.appNameAr,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 44,
+                            fontWeight: FontWeight.w900,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black38,
+                                blurRadius: 16,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          AppConfig.appNameEn,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 5,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        // Accent divider.
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFF6B1A),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 44,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        AppConfig.appNameEn,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 3,
+                        const SizedBox(height: 12),
+                        Text(
+                          AppConfig.taglineAr,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            fontSize: 15,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        AppConfig.taglineAr,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
+
               // Skip button
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 12,
@@ -240,12 +349,31 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                 ),
               ),
-              // Loading dots while the intro plays
+
+              // ── Loading bar tied to the drive progress ───────────────
               Positioned(
-                bottom: 44,
+                bottom: 52,
                 left: 0,
                 right: 0,
-                child: _LoadingDots(),
+                child: AnimatedBuilder(
+                  animation: _drive,
+                  builder: (context, _) => _LoadingBar(progress: _drive.value),
+                ),
+              ),
+              // Footer brand line
+              Positioned(
+                bottom: 18,
+                left: 0,
+                right: 0,
+                child: Text(
+                  '${AppConfig.appNameAr} • ${AppConfig.appNameEn}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.45),
+                    fontSize: 12,
+                    letterSpacing: 1,
+                  ),
+                ),
               ),
             ],
           ),
@@ -261,36 +389,101 @@ class _SplashScreenState extends State<SplashScreen>
       );
 }
 
-/// Asphalt band with dashed centre line the car drives on.
+/// Asphalt band the car drives on. The centre dashes scroll with
+/// [dashShift] so the road itself conveys speed, then settles.
 class _Road extends StatelessWidget {
-  const _Road();
+  const _Road({required this.dashShift});
+  final double dashShift;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 54,
-      color: const Color(0xFF263238),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(height: 2, color: Colors.white.withValues(alpha: 0.85)),
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(
-              9,
-              (_) => Container(
-                width: 34,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(3),
+      height: 56,
+      decoration: const BoxDecoration(
+        color: Color(0xFF1E272E),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
+      ),
+      child: ClipRect(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              height: 2,
+              color: Colors.white.withValues(alpha: 0.55),
+            ),
+            const Spacer(),
+            // Scrolling dashes (shifted by the drive progress).
+            Transform.translate(
+              offset: Offset(-(dashShift % 76), 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(
+                  14,
+                  (_) => Container(
+                    width: 38,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFC53D).withValues(alpha: 0.95),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          const Spacer(),
-        ],
+            const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontal speed streaks emitted behind the car while it is moving.
+class _SpeedLines extends StatelessWidget {
+  const _SpeedLines({required this.opacity});
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: SizedBox(
+        width: 150,
+        height: 90,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _streak(90, 0.85),
+            const SizedBox(height: 12),
+            _streak(130, 1.0),
+            const SizedBox(height: 12),
+            _streak(70, 0.7),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _streak(double w, double strength) {
+    return Container(
+      width: w,
+      height: 4,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(2),
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.0),
+            Colors.white.withValues(alpha: 0.55 * opacity * strength),
+          ],
+        ),
       ),
     );
   }
@@ -311,77 +504,74 @@ class _Smoke extends StatelessWidget {
         width: 120,
         height: 80,
         child: Stack(
-        clipBehavior: Clip.none,
-        children: List.generate(7, (i) {
-          final phase = (t * 1.6 + i / 7) % 1.0;
-          final size = 14 + phase * 46;
-          final dx = -phase * 90;
-          final dy = -phase * 22;
-          final alpha = (1 - phase) * 0.5 * intensity;
-          return Positioned(
-            left: dx,
-            bottom: dy,
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: alpha.clamp(0, 1)),
+          clipBehavior: Clip.none,
+          children: List.generate(7, (i) {
+            final phase = (t * 1.6 + i / 7) % 1.0;
+            final puffSize = 14 + phase * 46;
+            final dx = -phase * 90;
+            final dy = -phase * 22;
+            final alpha = (1 - phase) * 0.42 * intensity;
+            return Positioned(
+              left: dx,
+              bottom: dy,
+              child: Container(
+                width: puffSize,
+                height: puffSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: alpha.clamp(0, 1)),
+                ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
         ),
       ),
     );
   }
 }
 
-class _LoadingDots extends StatefulWidget {
-  @override
-  State<_LoadingDots> createState() => _LoadingDotsState();
-}
-
-class _LoadingDotsState extends State<_LoadingDots>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
+/// Slim progress bar that fills with the drive animation, with a small
+/// "loading" caption beneath it.
+class _LoadingBar extends StatelessWidget {
+  const _LoadingBar({required this.progress});
+  final double progress;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(3, (i) {
-            final phase = ((_c.value + i / 3) % 1.0);
-            final scale = 0.7 + math.sin(phase * math.pi) * 0.5;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: Transform.scale(
-                scale: scale,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
+    final value = progress.clamp(0.0, 1.0);
+    return Column(
+      children: [
+        Container(
+          width: 170,
+          height: 5,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(3),
+          ),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FractionallySizedBox(
+              widthFactor: value,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFA03D), Color(0xFFFF6B1A)],
                   ),
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
-            );
-          }),
-        );
-      },
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'جاري التحميل…',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.65),
+            fontSize: 13,
+          ),
+        ),
+      ],
     );
   }
 }
