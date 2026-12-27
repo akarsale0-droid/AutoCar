@@ -138,6 +138,10 @@ create index if not exists idx_cars_seller_status on public.cars(seller_id, stat
 create index if not exists idx_messages_conv_created on public.messages(conversation_id, created_at);
 create index if not exists idx_reports_status on public.reports(status, created_at desc);
 
+-- Idempotent seeds: prevent duplicate brands/models when schema is re-run.
+create unique index if not exists brands_name_en_key on public.brands(name_en);
+create unique index if not exists models_brand_name_key on public.models(brand_id, name_ar);
+
 -- ── Helpers ─────────────────────────────────────────────────────────────
 create or replace function public.is_admin(uid uuid default auth.uid())
 returns boolean language sql stable security definer set search_path = public as $$
@@ -160,6 +164,72 @@ drop trigger if exists trg_cars_touch on public.cars;
 create trigger trg_cars_touch before update on public.cars
   for each row execute function public.touch_updated_at();
 
+-- ── Privilege guards (defense in depth beyond RLS) ──────────────────────
+-- RLS policies alone cannot stop a row owner from updating protected
+-- columns on their OWN row (e.g. profiles.role = 'admin'). These triggers
+-- pin protected columns back to their old/default values for non-admins.
+-- Service role / SQL editor (auth.uid() is null) and admins are exempt.
+create or replace function public.guard_profile_insert()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    new.role := 'user';
+    new.is_verified := false;
+    new.is_blocked := false;
+    new.rating := 5.0;
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_guard_profile_insert on public.profiles;
+create trigger trg_guard_profile_insert before insert on public.profiles
+  for each row execute function public.guard_profile_insert();
+
+create or replace function public.guard_profile_update()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or public.is_admin() then return new; end if;
+  if new.role is distinct from old.role then new.role := old.role; end if;
+  if new.is_verified is distinct from old.is_verified then new.is_verified := old.is_verified; end if;
+  if new.is_blocked is distinct from old.is_blocked then new.is_blocked := old.is_blocked; end if;
+  if new.rating is distinct from old.rating then new.rating := old.rating; end if;
+  return new;
+end $$;
+drop trigger if exists trg_guard_profile_update on public.profiles;
+create trigger trg_guard_profile_update before update on public.profiles
+  for each row execute function public.guard_profile_update();
+
+create or replace function public.guard_car_insert()
+returns trigger language plpgsql as $$
+begin
+  -- Owners may only create ads in 'pending' state; featuring/moderation
+  -- fields are admin-controlled (the RLS insert policy enforces this too).
+  if auth.uid() is not null then
+    new.status := 'pending';
+    new.is_featured := false;
+    new.views := 0;
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_guard_car_insert on public.cars;
+create trigger trg_guard_car_insert before insert on public.cars
+  for each row execute function public.guard_car_insert();
+
+create or replace function public.guard_car_update()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or public.is_admin() then return new; end if;
+  -- Owners edit ad content, but moderation fields stay server-controlled:
+  -- an owner must not publish/reject their own ad or feature it.
+  if new.status is distinct from old.status then new.status := old.status; end if;
+  if new.is_featured is distinct from old.is_featured then new.is_featured := old.is_featured; end if;
+  if new.views is distinct from old.views then new.views := old.views; end if;
+  if new.seller_id is distinct from old.seller_id then new.seller_id := old.seller_id; end if;
+  return new;
+end $$;
+drop trigger if exists trg_guard_car_update on public.cars;
+create trigger trg_guard_car_update before update on public.cars
+  for each row execute function public.guard_car_update();
+
 -- ── Row Level Security: enabled everywhere ──────────────────────────────
 alter table public.profiles       enable row level security;
 alter table public.brands         enable row level security;
@@ -180,7 +250,9 @@ create policy "profiles insert own" on public.profiles for insert with check (au
 create policy "profiles update own" on public.profiles for update
   using (auth.uid() = id or public.is_admin())
   with check (auth.uid() = id or public.is_admin());
--- (role column additionally guarded by a trigger in production hardening)
+-- role/is_verified/is_blocked/rating additionally locked by
+-- trg_guard_profile_update: non-admins cannot change them, even on their
+-- own row (this policy alone cannot express column-level protection).
 
 -- brands/models: public read, admin write only
 create policy "brands read"  on public.brands for select using (is_active);
@@ -240,22 +312,33 @@ create policy "settings admin write" on public.app_settings for all
 -- ── Storage bucket for car photos (create in dashboard or SQL) ──────────
 insert into storage.buckets (id, name, public) values ('car-images','car-images', true)
 on conflict (id) do nothing;
+drop policy if exists "car images public read" on storage.objects;
 create policy "car images public read" on storage.objects for select
   using (bucket_id = 'car-images');
+drop policy if exists "car images upload own folder" on storage.objects;
 create policy "car images upload own folder" on storage.objects for insert
   with check (bucket_id = 'car-images' and auth.uid()::text = (storage.foldername(name))[1]);
+drop policy if exists "car images delete own" on storage.objects;
 create policy "car images delete own" on storage.objects for delete
   using (bucket_id = 'car-images' and auth.uid()::text = (storage.foldername(name))[1]);
 
 -- Realtime for chat
-alter publication supabase_realtime add table public.messages;
+-- Guarded so re-running this script does not fail when already added.
+do $$ begin
+  alter publication supabase_realtime add table public.messages;
+exception when others then null;
+end $$;
 
 -- ── Settings seed ───────────────────────────────────────────────────────
+-- MUST stay in sync with AppConfig (lib/core/config/app_config.dart):
+-- Syria, new Syrian pound, CBS official bulletin rate 1 USD = 134 SYP
+-- (bulletin dated 26 Dec 2026). Update both places when the rate changes.
+-- Upsert (not do-nothing) so re-running repairs older wrong seeds.
 insert into public.app_settings (key, value) values
-  ('usd_to_local_rate', '3.75'::jsonb),
-  ('country_code', '"SA"'::jsonb),
-  ('local_currency', '"SAR"'::jsonb)
-on conflict (key) do nothing;
+  ('usd_to_local_rate', '134'::jsonb),
+  ('country_code', '"SY"'::jsonb),
+  ('local_currency', '"SYP"'::jsonb)
+on conflict (key) do update set value = excluded.value;
 
 -- ── Seed: popular brands & models (admin can extend anytime) ────────────
 insert into public.brands (name_ar, name_en, sort_order) values

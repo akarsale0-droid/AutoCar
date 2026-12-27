@@ -55,7 +55,7 @@ flutter test
   الفتح (`Flag dedup_instructions is false in snapshot...`). ابنِ دائمًا بهذا العلم:
   ```bash
   flutter build apk --release --split-per-abi \
-    --target-platform android-arm64,android-x64 \
+    --target-platform android-arm64 \
     --extra-gen-snapshot-options=--dedup_instructions
   ```
   وتأكد من البصمة داخل الحزمة قبل التسليم:
@@ -63,6 +63,13 @@ flutter test
   unzip -p <apk> lib/arm64-v8a/libapp.so | strings | grep SnapshotBuildId -A1
   # يجب أن تظهر: dedup_instructions  (وليس no-dedup_instructions)
   ```
+- ⚠️ **مضيف البناء ARM64 لا يولّد x86_64 صحيحًا**: على جهاز بناء arm64،
+  أداة `gen_snapshot` الخاصة بـ x86_64 تشير إلى نسخة arm64، فتخرج
+  `lib/x86_64/libapp.so` بمعمارية arm64 (e_machine=183) داخل حزمة x86_64 —
+  وهذا يُسقط أي جهاز/محاكي x86_64 فورًا عند تحميل المكتبة. لذلك:
+  - ابنِ arm64-v8a فقط على هذا المضيف (الهواتف الحديثة كلها arm64)، أو
+  - ابنِ x86_64 على جهاز/CI بمعمارية x86_64 أصيلة،
+  - وتحقّق دائمًا: `e_machine` يجب أن يكون 183 لـ arm64 و62 لـ x86_64.
 - **Android**: `flutter build appbundle` ثم الرفع إلى Play Console (يحتاج حساب مطوّر + توقيع release)
 - **iOS**: `flutter build ios` ثم Xcode → App Store Connect (يحتاج Apple Developer)
 

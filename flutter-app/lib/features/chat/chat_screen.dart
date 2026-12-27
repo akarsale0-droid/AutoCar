@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/supabase/supabase_init.dart';
@@ -13,6 +15,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _ctrl = TextEditingController();
+  StreamSubscription<List<Map<String, dynamic>>>? _sub;
   final _msgs = <Map<String, String>>[
     {'from': 'them', 'text': 'مرحباً 👋 السيارة متاحة، هل تريد حجز موعد للمعاينة؟', 'time': '10:24'},
     {'from': 'me', 'text': 'أهلاً، نعم أرغب بالمعاينة غداً بعد العصر', 'time': '10:26'},
@@ -24,10 +27,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.initState();
     final client = supabaseClient;
     if (client != null) {
-      client.from('messages').stream(primaryKey: ['id'])
+      _sub = client.from('messages').stream(primaryKey: ['id'])
           .eq('conversation_id', widget.conversationId)
           .listen((rows) { /* append new messages */ });
     }
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _ctrl.dispose();
+    super.dispose();
   }
 
   void _send() {

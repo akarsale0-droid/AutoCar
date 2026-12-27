@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -57,12 +59,22 @@ class _SellScreenState extends ConsumerState<SellScreen> {
   }
 
   Future<void> _pickPhotos() async {
-    final picked = await ImagePicker().pickMultiImage(
-      maxWidth: 1280, imageQuality: 70, // compression before upload
-      limit: 15 - _photos.length,
-    );
-    setState(() => _photos = [..._photos, ...picked].take(15).toList());
-    _save();
+    try {
+      final picked = await ImagePicker().pickMultiImage(
+        maxWidth: 1280, imageQuality: 70, // compression before upload
+        limit: 15 - _photos.length,
+      );
+      if (!mounted) return;
+      setState(() => _photos = [..._photos, ...picked].take(15).toList());
+      _save();
+    } catch (e) {
+      // Gallery/camera unavailable (permission denied, no picker app, ...)
+      // must never take the whole wizard down with it.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذّر فتح المعرض: $e')),
+      );
+    }
   }
 
   @override
@@ -121,7 +133,10 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                 return InkWell(onTap: _photos.length < 15 ? _pickPhotos : null, child: Container(decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade400, width: 1.5), borderRadius: BorderRadius.circular(14)), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('+', style: TextStyle(fontSize: 26, color: Color(0xFFFF6B1A), fontWeight: FontWeight.w900)), Text('إضافة صورة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))])));
               }
               return Stack(children: [
-                ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.network(_photos[i].path, fit: BoxFit.cover, width: double.infinity, height: double.infinity, errorBuilder: (ctx, err, st) => const ColoredBox(color: Color(0xFFDCE7F5)))),
+                // Local gallery files: preview from disk (Image.file), NOT
+                // Image.network — a local path is not a URL and would always
+                // fall through to the grey placeholder.
+                ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.file(File(_photos[i].path), fit: BoxFit.cover, width: double.infinity, height: double.infinity, errorBuilder: (ctx, err, st) => const ColoredBox(color: Color(0xFFDCE7F5)))),
                 if (i == 0) const PositionedDirectional(bottom: 5, start: 5, child: Chip(label: Text('غلاف'), visualDensity: VisualDensity.compact, backgroundColor: Color(0xFFFF6B1A), labelStyle: TextStyle(color: Colors.white, fontSize: 10))),
                 PositionedDirectional(top: 4, end: 4, child: IconButton.filled(style: IconButton.styleFrom(backgroundColor: Colors.black54), icon: const Icon(Icons.close, size: 16, color: Colors.white), onPressed: () => setState(() => _photos.removeAt(i)))),
               ]);
@@ -152,9 +167,17 @@ class _SellScreenState extends ConsumerState<SellScreen> {
     );
   }
 
-  void _publish() async {
+  Future<void> _publish() async {
     // Production: upload _photos to Storage bucket 'car-images', insert row
     // with status='pending' (admin approval), then push-notification to admins.
+    final price = double.tryParse(_price.text.trim());
+    if (_brand.text.trim().isEmpty || _model.text.trim().isEmpty || price == null || price <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يرجى إدخال الماركة والموديل وسعر صحيح قبل النشر')),
+      );
+      setState(() => _step = 0);
+      return;
+    }
     final p = await SharedPreferences.getInstance();
     await p.remove('draft_brand'); await p.remove('draft_price');
     if (!mounted) return;

@@ -15,8 +15,12 @@ final brandsProvider = FutureProvider<List<Brand>>((ref) async {
   final rows = await client.from('brands').select('*, models(name_ar)').eq('is_active', true).order('sort_order');
   return rows.map((r) => Brand.fromJson({
         'id': r['id'], 'nameAr': r['name_ar'], 'nameEn': r['name_en'] ?? '',
-        'logoUrl': r['logo_url'],
-        'models': [for (final m in (r['models'] as List? ?? [])) m['name_ar'].toString()],
+      'logoUrl': r['logo_url'],
+        'models': [
+          for (final m in (r['models'] as List? ?? []))
+            if ((m as Map?)?['name_ar'] != null)
+              ((m as Map)['name_ar'] as Object).toString()
+        ],
       })).toList();
 });
 
@@ -32,19 +36,49 @@ class CarFilters {
   final double? priceMax;
   final int? kmMax;
   final CarCondition? condition;
+  // Sentinel lets copyWith explicitly CLEAR a nullable filter by passing
+  // null (e.g. choosing "الكل" in a dropdown). Plain `?? this.field` could
+  // never clear a filter once set.
+  static const Object _unset = Object();
+
   CarFilters copyWith({
-    String? brandId, String? modelId, int? yearMin, int? yearMax,
-    double? priceMax, int? kmMax, String? fuel, String? transmission,
-    CarCondition? condition, String? city, String? color, String? query, String? sort,
+    Object? brandId = _unset, Object? modelId = _unset,
+    Object? yearMin = _unset, Object? yearMax = _unset,
+    Object? priceMax = _unset, Object? kmMax = _unset,
+    Object? fuel = _unset, Object? transmission = _unset,
+    Object? condition = _unset, Object? city = _unset, Object? color = _unset,
+    String? query, String? sort,
   }) =>
       CarFilters(
-        brandId: brandId ?? this.brandId, modelId: modelId ?? this.modelId,
-        yearMin: yearMin ?? this.yearMin, yearMax: yearMax ?? this.yearMax,
-        priceMax: priceMax ?? this.priceMax, kmMax: kmMax ?? this.kmMax,
-        fuel: fuel ?? this.fuel, transmission: transmission ?? this.transmission,
-        condition: condition ?? this.condition, city: city ?? this.city,
-        color: color ?? this.color, query: query ?? this.query, sort: sort ?? this.sort,
+        brandId: identical(brandId, _unset) ? this.brandId : brandId as String?,
+        modelId: identical(modelId, _unset) ? this.modelId : modelId as String?,
+        yearMin: identical(yearMin, _unset) ? this.yearMin : yearMin as int?,
+        yearMax: identical(yearMax, _unset) ? this.yearMax : yearMax as int?,
+        priceMax: identical(priceMax, _unset) ? this.priceMax : priceMax as double?,
+        kmMax: identical(kmMax, _unset) ? this.kmMax : kmMax as int?,
+        fuel: identical(fuel, _unset) ? this.fuel : fuel as String?,
+        transmission: identical(transmission, _unset) ? this.transmission : transmission as String?,
+        condition: identical(condition, _unset) ? this.condition : condition as CarCondition?,
+        city: identical(city, _unset) ? this.city : city as String?,
+        color: identical(color, _unset) ? this.color : color as String?,
+        query: query ?? this.query, sort: sort ?? this.sort,
       );
+
+  // Value equality: FutureProvider.family keys providers by argument, so
+  // without this every new CarFilters() instance refetches from scratch.
+  @override
+  bool operator ==(Object other) =>
+      other is CarFilters &&
+      other.brandId == brandId && other.modelId == modelId &&
+      other.yearMin == yearMin && other.yearMax == yearMax &&
+      other.priceMax == priceMax && other.kmMax == kmMax &&
+      other.fuel == fuel && other.transmission == transmission &&
+      other.condition == condition && other.city == city &&
+      other.color == color && other.query == query && other.sort == sort;
+
+  @override
+  int get hashCode => Object.hash(brandId, modelId, yearMin, yearMax, priceMax,
+      kmMax, fuel, transmission, condition, city, color, query, sort);
 }
 
 final filtersProvider = StateProvider<CarFilters>((_) => const CarFilters());
@@ -74,7 +108,16 @@ final carsProvider = FutureProvider.family<List<Car>, CarFilters>((ref, f) async
     _ => q.order('created_at', ascending: false),
   };
   final rows = await ordered.range(0, AppConfig.pageSize - 1);
-  return rows.map(_carFromRow).toList();
+  var cars = rows.map(_carFromRow).toList();
+  // Free-text search spans joined brand/model names, which PostgREST cannot
+  // filter on directly — narrow the current page locally (same rule as the
+  // demo-mode _matches below). Server-side text search can replace this
+  // later without changing callers.
+  final searchText = (f.query ?? '').trim();
+  if (searchText.isNotEmpty) {
+    cars = cars.where((c) => '${c.brandName} ${c.modelName} ${c.city}'.contains(searchText)).toList();
+  }
+  return cars;
 });
 
 bool _matches(Car c, CarFilters f) =>
@@ -87,30 +130,43 @@ bool _matches(Car c, CarFilters f) =>
     (f.fuel == null || c.fuel == f.fuel) &&
     ((f.query ?? '').isEmpty || '${c.brandName} ${c.modelName} ${c.city}'.contains(f.query ?? ''));
 
+// Defensive row mapping: a single malformed/legacy row (null column, numeric
+// price returned as int, unknown enum value in jsonb, missing join) must
+// degrade to defaults instead of throwing and failing the whole list query.
+// Column names/types mirror supabase/schema.sql (cars table).
 Car _carFromRow(Map<String, dynamic> r) => Car(
-      id: r['id'].toString(),
-      brandId: r['brand_id'].toString(), brandName: r['brands']?['name_ar'] ?? '',
-      modelId: r['model_id'].toString(), modelName: r['models']?['name_ar'] ?? '',
-      trim: r['trim'], year: r['year'] as int, price: (r['price'] as num).toDouble(),
-      km: r['km'] as int,
+      id: r['id']?.toString() ?? '',
+      brandId: r['brand_id']?.toString() ?? '',
+      brandName: (r['brands'] as Map?)?['name_ar']?.toString() ?? '',
+      modelId: r['model_id']?.toString() ?? '',
+      modelName: (r['models'] as Map?)?['name_ar']?.toString() ?? '',
+      trim: r['trim']?.toString(),
+      year: (r['year'] as num?)?.toInt() ?? 0,
+      price: (r['price'] as num?)?.toDouble() ?? 0,
+      km: (r['km'] as num?)?.toInt() ?? 0,
       condition: r['condition'] == 'new' ? CarCondition.newCar : CarCondition.used,
-      fuel: r['fuel'], transmission: r['transmission'], bodyType: r['body_type'],
-      city: r['city'], color: r['color'], engine: r['engine'],
+      fuel: r['fuel']?.toString() ?? '',
+      transmission: r['transmission']?.toString() ?? '',
+      bodyType: r['body_type']?.toString() ?? '',
+      city: r['city']?.toString() ?? '',
+      color: r['color']?.toString() ?? '',
+      engine: r['engine']?.toString(),
       images: [for (final u in (r['images'] as List? ?? [])) u.toString()],
-      videoUrl: r['video_url'],
+      videoUrl: r['video_url']?.toString(),
       bodyParts: {
         for (final e in ((r['body_parts'] as Map?) ?? {}).entries)
-          e.key.toString(): PartState.values.byName(e.value.toString())
+          e.key.toString():
+              PartState.values.asNameMap()[e.value.toString()] ?? PartState.original
       },
-      description: r['description'],
-      sellerId: r['seller_id'].toString(),
-      sellerName: r['profiles']?['display_name'] ?? '',
-      sellerVerified: r['profiles']?['is_verified'] ?? false,
-      sellerPhone: r['seller_phone'],
-      isFeatured: r['is_featured'] ?? false,
-      status: AdStatus.values.byName(r['status']),
-      views: r['views'] ?? 0,
-      createdAt: r['created_at'] == null ? null : DateTime.tryParse(r['created_at']),
+      description: r['description']?.toString(),
+      sellerId: r['seller_id']?.toString() ?? '',
+      sellerName: (r['profiles'] as Map?)?['display_name']?.toString() ?? '',
+      sellerVerified: (r['profiles'] as Map?)?['is_verified'] == true,
+      sellerPhone: r['seller_phone']?.toString(),
+      isFeatured: r['is_featured'] == true,
+      status: AdStatus.values.asNameMap()[r['status']?.toString()] ?? AdStatus.pending,
+      views: (r['views'] as num?)?.toInt() ?? 0,
+      createdAt: r['created_at'] == null ? null : DateTime.tryParse(r['created_at'].toString()),
     );
 
 /// ── Favorites & compare ─────────────────────────────────────────────────
