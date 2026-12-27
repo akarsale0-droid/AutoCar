@@ -231,6 +231,21 @@ create trigger trg_guard_car_update before update on public.cars
   for each row execute function public.guard_car_update();
 
 -- ── Row Level Security: enabled everywhere ──────────────────────────────
+-- Table privileges for the API roles. New Supabase projects created via
+-- the dashboard no longer auto-grant these to anon/authenticated, and the
+-- publishable (sb_publishable_*) key maps to the `anon` role — without
+-- these grants every REST call fails with 42501 permission denied even
+-- when RLS policies would allow the row. RLS still decides row visibility;
+-- these grants only open the table door. Safe to re-run.
+grant select on public.profiles, public.brands, public.models, public.cars,
+  public.app_settings to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.cars,
+  public.favorites, public.saved_searches, public.conversations,
+  public.messages, public.reports, public.blocks, public.push_tokens
+  to authenticated;
+grant select, insert, update, delete on public.brands, public.models,
+  public.app_settings to authenticated; -- still gated to admins by RLS
+
 alter table public.profiles       enable row level security;
 alter table public.brands         enable row level security;
 alter table public.models         enable row level security;
@@ -243,6 +258,34 @@ alter table public.reports        enable row level security;
 alter table public.blocks         enable row level security;
 alter table public.push_tokens    enable row level security;
 alter table public.app_settings   enable row level security;
+
+-- Policies are dropped first so this script is safely re-runnable on a
+-- project where an earlier version of the schema was already applied
+-- (CREATE POLICY alone fails with "already exists" on the second run).
+drop policy if exists "profiles read" on public.profiles;
+drop policy if exists "profiles insert own" on public.profiles;
+drop policy if exists "profiles update own" on public.profiles;
+drop policy if exists "brands read" on public.brands;
+drop policy if exists "brands admin write" on public.brands;
+drop policy if exists "models read" on public.models;
+drop policy if exists "models admin write" on public.models;
+drop policy if exists "cars read published" on public.cars;
+drop policy if exists "cars insert own" on public.cars;
+drop policy if exists "cars update own" on public.cars;
+drop policy if exists "cars delete own/admin" on public.cars;
+drop policy if exists "fav own" on public.favorites;
+drop policy if exists "saved own" on public.saved_searches;
+drop policy if exists "tokens own" on public.push_tokens;
+drop policy if exists "conv participants" on public.conversations;
+drop policy if exists "conv create" on public.conversations;
+drop policy if exists "msg participants read" on public.messages;
+drop policy if exists "msg send participant" on public.messages;
+drop policy if exists "reports insert" on public.reports;
+drop policy if exists "reports read own/admin" on public.reports;
+drop policy if exists "reports admin update" on public.reports;
+drop policy if exists "blocks own" on public.blocks;
+drop policy if exists "settings read" on public.app_settings;
+drop policy if exists "settings admin write" on public.app_settings;
 
 -- profiles: anyone reads public info; owner/admin updates; no self role escalation
 create policy "profiles read"   on public.profiles for select using (true);
