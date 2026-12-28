@@ -6,6 +6,9 @@
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
+#include <unwind.h>
+#include <dlfcn.h>
+#include <link.h>
 
 #define LOG_TAG "CrashReporter"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -40,6 +43,89 @@ static void append_line(const char* text) {
     close(fd);
 }
 
+// ── Backtrace capture (diagnostic v2) ────────────────────────────────────
+// Uses libunwind (_Unwind_Backtrace) + dladdr for symbolization. libflutter
+// is stripped of .symtab but keeps .dynsym, so frames in exported engine
+// symbols resolve to names; everything else resolves to module+offset,
+// which still identifies the crashing code path by address.
+struct BtState {
+    void* frames[64];
+    int count;
+};
+
+static _Unwind_Reason_Code unwind_cb(_Unwind_Context* ctx, void* arg) {
+    BtState* st = static_cast<BtState*>(arg);
+    if (st->count >= 64) return _URC_END_OF_STACK;
+    st->frames[st->count++] = reinterpret_cast<void*>(_Unwind_GetIP(ctx));
+    return _URC_NO_REASON;
+}
+
+static void append_hex(char* buf, size_t buf_size, size_t* pos, unsigned long long v) {
+    char tmp[20];
+    int n = 0;
+    if (v == 0) tmp[n++] = '0';
+    while (v > 0 && n < 19) { tmp[n++] = "0123456789abcdef"[v & 0xF]; v >>= 4; }
+    for (int i = n - 1; i >= 0 && *pos < buf_size - 1; i--) buf[(*pos)++] = tmp[i];
+}
+
+static void capture_backtrace(const char* tag) {
+    BtState st;
+    st.count = 0;
+    _Unwind_Backtrace(unwind_cb, &st);
+    char line[1024];
+    for (int i = 0; i < st.count; i++) {
+        Dl_info info;
+        memset(&info, 0, sizeof(info));
+        bool ok = dladdr(st.frames[i], &info) != 0;
+        size_t pos = 0;
+        const char* pre = "BT ";
+        while (*pre && pos < sizeof(line) - 2) line[pos++] = *pre++;
+        // frame index
+        int idx = i;
+        char idig[4]; int idn = 0;
+        if (idx == 0) idig[idn++] = '0';
+        char rev[4]; int rn = 0;
+        while (idx > 0 && rn < 3) { rev[rn++] = (char)('0' + (idx % 10)); idx /= 10; }
+        for (int k = rn - 1; k >= 0; k--) idig[idn++] = rev[k];
+        idig[idn] = '\0';
+        const char* id = idig;
+        while (*id && pos < sizeof(line) - 2) line[pos++] = *id++;
+        const char* mid = " ";
+        while (*mid && pos < sizeof(line) - 2) line[pos++] = *mid++;
+        if (ok && info.dli_fbase) {
+            unsigned long long off =
+                (unsigned long long)reinterpret_cast<uintptr_t>(st.frames[i]) -
+                (unsigned long long)reinterpret_cast<uintptr_t>(info.dli_fbase);
+            const char* mp = "0x";
+            while (*mp && pos < sizeof(line) - 2) line[pos++] = *mp++;
+            append_hex(line, sizeof(line), &pos, off);
+            const char* sp = " ";
+            while (*sp && pos < sizeof(line) - 2) line[pos++] = *sp++;
+            const char* mod = info.dli_fname ? info.dli_fname : "?";
+            // basename only
+            const char* slash = nullptr;
+            for (const char* p = mod; *p; p++) if (*p == '/') slash = p;
+            if (slash) mod = slash + 1;
+            while (*mod && pos < sizeof(line) - 2) line[pos++] = *mod++;
+            if (info.dli_sname) {
+                const char* at = " @";
+                while (*at && pos < sizeof(line) - 2) line[pos++] = *at++;
+                const char* sn = info.dli_sname;
+                while (*sn && pos < sizeof(line) - 2) line[pos++] = *sn++;
+            }
+        } else {
+            const char* mp = "0x";
+            while (*mp && pos < sizeof(line) - 2) line[pos++] = *mp++;
+            append_hex(line, sizeof(line), &pos,
+                       (unsigned long long)reinterpret_cast<uintptr_t>(st.frames[i]));
+        }
+        (void)tag;
+        line[pos++] = '\n';
+        line[pos] = '\0';
+        append_line(line);
+    }
+}
+
 static void handler(int sig, siginfo_t* info, void* ctx) {
     (void)ctx;
     char buf[256];
@@ -61,6 +147,10 @@ static void handler(int sig, siginfo_t* info, void* ctx) {
     buf[pos++] = '\n';
     buf[pos] = '\0';
     append_line(buf);
+    // PC of the faulting instruction (ucontext is not passed to our
+    // SA_SIGINFO handler beyond ctx; use the unwind IP of frame 0 via a
+    // fresh backtrace instead, which starts at this handler).
+    capture_backtrace("fatal");
     LOGE("FATAL signal %s(%d) fault_addr=%p", signal_name(sig), sig,
          info ? info->si_addr : nullptr);
 
@@ -127,5 +217,15 @@ Java_com_automarket_app_CrashReporter_nativeMarkPhase(JNIEnv* env, jclass clazz,
         buf[pos] = '\0';
         append_line(buf);
         env->ReleaseStringUTFChars(phase, p);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_automarket_app_CrashReporter_nativeAppendText(JNIEnv* env, jclass clazz, jstring text) {
+    (void)clazz;
+    const char* t = env->GetStringUTFChars(text, nullptr);
+    if (t) {
+        append_line(t);
+        env->ReleaseStringUTFChars(text, t);
     }
 }
