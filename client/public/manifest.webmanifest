@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "متجر السيارات | Store Car — سيارات جديدة ومستعملة",
+  "short_name": "متجر السيارات",
+  "description": "سوق سوريا للسيارات: بيع وشراء سيارات جديدة ومستعملة بالليرة السورية الجديدة وما يقابلها بالدولار حسب نشرة المصرف المركزي السوري، مع فحص هيكل شفاف لكل قطعة ومحادثة آمنة مع البائع.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0A0A6E",
+  "theme_color": "#0B1D3A",
+  "icons": [
+    { "src": "/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
