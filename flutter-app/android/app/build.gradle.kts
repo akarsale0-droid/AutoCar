@@ -35,10 +35,16 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Extract native libraries on install instead of loading them
+        // compressed directly from the APK. The compressed (extractNativeLibs
+        // =false) path can fail to load libflutter/libapp on some devices and
+        // installers, which kills the app instantly at launch with no Dart
+        // trace. Extraction is the universally compatible legacy packaging.
         ndk {
-            // Ship only modern 64-bit ABIs (covers virtually all current devices
-            // and Google Play requirements).
             abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+        packaging {
+            jniLibs.useLegacyPackaging = true
         }
     }
 
