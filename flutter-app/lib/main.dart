@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +33,14 @@ Future<void> main() async {
     debugPrint('AutoMarket backend init failed (demo mode continues): $e\n$s');
     // Backend setup must never block the app from opening; fall back to demo mode.
   }
-  runApp(const ProviderScope(child: AutoMarketApp()));
+  // Zone guard: any error escaping the widget tree (timers, plugins,
+  // navigation) is logged instead of killing the process silently.
+  runZonedGuarded(
+    () => runApp(const ProviderScope(child: AutoMarketApp())),
+    (error, stack) {
+      debugPrint('AutoMarket uncaught zone error: $error\n$stack');
+    },
+  );
 }
 
 /// Shown only if a widget/framework error escapes during startup.

@@ -73,9 +73,13 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            // Shrink & obfuscate: R8 code shrinking + resource shrinking.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // COMPATIBILITY BUILD: R8 shrinking disabled while the
+            // instant-exit launch crash is isolated on a real device.
+            // R8 full-mode stripping is a prime suspect for killing the
+            // app before Dart code starts; re-enable only after the
+            // unminified build is verified working on-device.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

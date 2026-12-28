@@ -43,6 +43,14 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Compatibility: force the OpenGL (Skia) renderer instead of
+             Impeller/Vulkan. Impeller initialization can abort the
+             process instantly on some GPUs before any Dart code runs,
+             which matches the reported "closes immediately on open"
+             symptom. Re-enable only after on-device verification. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

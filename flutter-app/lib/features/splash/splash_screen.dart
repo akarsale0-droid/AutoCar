@@ -36,7 +36,9 @@ class _SplashScreenState extends State<SplashScreen>
   static const _settleDuration = Duration(milliseconds: 900);
 
   late final AnimationController _drive;
-  final AudioPlayer _player = AudioPlayer();
+  // Created lazily inside the try block of _playDriftSound: constructing
+  // the platform player must never be able to throw during the first frame.
+  AudioPlayer? _player;
   // Vector loaders are cached by flutter_svg: the SVG is parsed once,
   // then every frame only replays the cached vectors under transforms.
   static const _carBodyLoader =
@@ -60,15 +62,18 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _playDriftSound() async {
     try {
-      await _player.setReleaseMode(ReleaseMode.stop);
-      await _player.play(AssetSource('sounds/drift.wav'));
+      final player = _player ??= AudioPlayer();
+      await player.setReleaseMode(ReleaseMode.stop);
+      await player.play(AssetSource('sounds/drift.wav'));
     } catch (_) {
       // Audio is decorative here; ignore any playback failure.
     }
   }
 
   void _stopSound() {
-    unawaited(_player.stop().catchError((_) {}));
+    final player = _player;
+    if (player == null) return;
+    unawaited(player.stop().catchError((_) {}));
   }
 
   Future<void> _goHome() async {
@@ -87,7 +92,8 @@ class _SplashScreenState extends State<SplashScreen>
     _navTimer?.cancel();
     _drive.dispose();
     _stopSound();
-    unawaited(_player.dispose());
+    final player = _player;
+    if (player != null) unawaited(player.dispose());
     super.dispose();
   }
 
