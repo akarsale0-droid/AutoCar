@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { APP_NAME_AR, APP_NAME_EN } from "@/data";
+import { APP_NAME_EN } from "@/data";
 
 const SESSION_KEY = "storecar_splash_seen";
 
 /**
  * Animated welcome screen (web parity with the Flutter splash):
- * green gradient backdrop, the car drifts in from the left to the centre
- * with a tire-skid sound and smoke puffs, brand text fades in, then the
- * site continues. Shown once per browser session; tap or "تخطي" skips.
+ * solid navy backdrop with only two elements centred — a white line-art
+ * luxury sedan rendered as SVG layers (body under two independently
+ * rotating wheels) that drives in from the right, overshoots, drifts and
+ * settles — then the "Store Car" wordmark appears letter by letter. The
+ * synthesized drift sound (engine + screech + wind) plays underneath.
+ * Shown once per browser session; tap anywhere skips.
  * Audio is fully guarded — a playback failure never breaks the page.
  */
 export function Splash() {
@@ -41,10 +44,10 @@ export function Splash() {
 
   useEffect(() => {
     if (!visible) return;
-    // Tire-skid sound while the car slides in (best-effort only).
+    // Drift sound (engine + screech + wind, 4.4s) matched to the drive-in.
     try {
-      const audio = new Audio("/assets/tire_skid.wav");
-      audio.volume = 0.85;
+      const audio = new Audio("/assets/drift.wav");
+      audio.volume = 0.9;
       audioRef.current = audio;
       audio.play().catch(() => {
         /* autoplay policies may block sound — animation continues silently */
@@ -52,7 +55,7 @@ export function Splash() {
     } catch {
       /* ignore */
     }
-    const t = window.setTimeout(finish, 3500);
+    const t = window.setTimeout(finish, 4100);
     return () => {
       window.clearTimeout(t);
       try {
@@ -68,88 +71,102 @@ export function Splash() {
   return (
     <div
       onClick={finish}
-      className={`fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-gradient-to-b from-[#0E7A3E] via-[#0A5C2E] to-[#06401F] text-white transition-opacity duration-500 ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-[#0A0A6E] text-white transition-opacity duration-500 ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
       role="button"
       aria-label="صفحة ترحيب متجر السيارات"
     >
-      {/* soft decorative glows */}
-      <div className="absolute -top-[70px] -right-[60px] h-55 w-55 rounded-full bg-white/10" />
-      <div className="absolute top-[55%] -left-20 h-65 w-65 rounded-full bg-white/5" />
+      <div className="flex h-full flex-col items-center justify-center px-[18px] pb-[18px]">
+        {/* white line-art sedan: body layer over two spinning wheel layers */}
+        <div className="splash-stage relative w-[min(73vw,475px)]" dir="ltr">
+          <div
+            className="splash-carwrap relative w-full"
+            role="img"
+            aria-label="رسم خطي أبيض لسيارة سيدان فاخرة تنجرف وتتوقف في وسط الشاشة"
+          >
+            <svg className="block h-auto w-full overflow-visible" viewBox="0 0 900 360" aria-hidden="true">
+              {/* luxury sports sedan, clean white line art (front to the left) */}
+              <g fill="none" stroke="#ffffff" strokeLinecap="round" strokeLinejoin="round">
+                <path strokeWidth="13" d="M64 244 C58 222 76 208 118 200 L318 184 C368 128 420 102 500 100 C580 100 648 128 716 172 L812 188 C842 194 856 212 852 240 C848 264 832 276 802 278 L762 278 A72 72 0 0 0 618 278 L282 278 A72 72 0 0 0 138 278 L98 278 C76 278 66 264 64 244 Z" />
+                <path strokeWidth="10" d="M342 182 C384 132 430 116 498 115 C564 116 618 140 674 180" />
+                <path strokeWidth="9" d="M514 116 L518 182" />
+                <path strokeWidth="8" opacity=".85" d="M132 224 C360 205 640 205 830 230" />
+                <path strokeWidth="6" opacity=".55" d="M296 260 L604 260" />
+                <path strokeWidth="7" opacity=".7" d="M474 198 C480 226 482 252 480 274" />
+                <path strokeWidth="7" opacity=".7" d="M596 200 C602 226 606 250 606 272" />
+                <path strokeWidth="8" d="M422 226 L464 226" />
+                <path strokeWidth="8" d="M544 226 L586 226" />
+                <path strokeWidth="7" d="M304 212 L348 206 L340 226 L302 230 Z" />
+                <path strokeWidth="7" opacity=".8" d="M74 254 L132 250" />
+                <path strokeWidth="9" d="M332 172 q-40 -10 -50 10 q20 16 52 8" />
+              </g>
+              <path d="M78 218 L170 205 L152 227 L84 235 Z" fill="#ffffff" />
+              <path d="M92 223 L148 214" stroke="#0a0a6e" strokeWidth="6" strokeLinecap="round" />
+              <path d="M784 212 L844 223 L840 241 L790 235 L786 224 Z" fill="#ffffff" opacity=".92" />
 
-      {/* brand text */}
-      <div className="splash-brand absolute inset-x-0 top-[13%] px-6 text-center">
-        <div className="text-[42px] leading-tight font-black drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)] sm:text-5xl">
-          {APP_NAME_AR}
+              {/* front wheel — spins while driving (tire r54+6 inscribed, stays circular) */}
+              <g className="splash-wheel">
+                <circle cx="210" cy="278" r="54" fill="#0a0a6e" stroke="#ffffff" strokeWidth="12" />
+                <circle cx="210" cy="278" r="40" fill="none" stroke="#ffffff" strokeWidth="5" opacity=".9" />
+                <g stroke="#ffffff" strokeWidth="6" strokeLinecap="round">
+                  <path d="M210 278 L210 242" /><path d="M210 278 L231 249" /><path d="M210 278 L244 267" />
+                  <path d="M210 278 L244 289" /><path d="M210 278 L231 307" /><path d="M210 278 L210 314" />
+                  <path d="M210 278 L189 307" /><path d="M210 278 L176 289" /><path d="M210 278 L176 267" />
+                  <path d="M210 278 L189 249" />
+                </g>
+                <circle cx="210" cy="278" r="9" fill="#ffffff" />
+              </g>
+              {/* rear wheel */}
+              <g className="splash-wheel">
+                <circle cx="690" cy="278" r="54" fill="#0a0a6e" stroke="#ffffff" strokeWidth="12" />
+                <circle cx="690" cy="278" r="40" fill="none" stroke="#ffffff" strokeWidth="5" opacity=".9" />
+                <g stroke="#ffffff" strokeWidth="6" strokeLinecap="round">
+                  <path d="M690 278 L690 242" /><path d="M690 278 L711 249" /><path d="M690 278 L724 267" />
+                  <path d="M690 278 L724 289" /><path d="M690 278 L711 307" /><path d="M690 278 L690 314" />
+                  <path d="M690 278 L669 307" /><path d="M690 278 L656 289" /><path d="M690 278 L656 267" />
+                  <path d="M690 278 L669 249" />
+                </g>
+                <circle cx="690" cy="278" r="9" fill="#ffffff" />
+              </g>
+            </svg>
+          </div>
         </div>
-        <div className="mt-2 text-lg font-semibold tracking-[0.3em] text-white/85" dir="ltr">
-          {APP_NAME_EN}
-        </div>
-        <div className="mt-2.5 text-[15px] text-white/75">سيارات جديدة ومستعملة · بيع وشراء بثقة</div>
-      </div>
 
-      {/* skip */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          finish();
-        }}
-        className="absolute top-4 start-4 rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10"
-      >
-        تخطي ⏭
-      </button>
-
-      {/* road */}
-      <div className="absolute inset-x-0 bottom-[24%] h-[54px] bg-[#263238]">
-        <div className="h-0.5 bg-white/85" />
-        <div className="flex h-full items-center justify-evenly px-2">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <span key={i} className="h-[5px] w-8 rounded bg-white/90" />
-          ))}
-        </div>
-      </div>
-
-      {/* drifting car + smoke */}
-      <div className="splash-car absolute bottom-[calc(24%+14px)] w-[78%] max-w-[560px]" dir="ltr">
-        <img src="/assets/splash_car.png" alt="" className="w-full" draggable={false} />
-        <div className="pointer-events-none absolute bottom-0 left-[10%] h-full w-40" aria-hidden>
-          {Array.from({ length: 7 }).map((_, i) => (
-            <span key={i} className="splash-puff absolute rounded-full bg-white" style={{ animationDelay: `${i * 0.32}s` }} />
-          ))}
-        </div>
-      </div>
-
-      {/* loading dots */}
-      <div className="absolute inset-x-0 bottom-11 flex justify-center gap-1.5" aria-hidden>
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="splash-dot h-2.5 w-2.5 rounded-full bg-white" style={{ animationDelay: `${i * 0.3}s` }} />
-        ))}
+        {/* wordmark appears letter by letter */}
+        <h1 className="mt-1.5 max-w-[96vw] text-[clamp(42px,11vw,68px)] leading-[1.05] font-extrabold whitespace-nowrap text-white" dir="ltr" aria-label={APP_NAME_EN}>
+          <span className="inline-block whitespace-nowrap" aria-hidden="true">
+            {APP_NAME_EN.split("").map((ch, i) =>
+              ch === " " ? (
+                <span key={i} className="inline-block">&nbsp;</span>
+              ) : (
+                <span key={i} className="splash-ch inline-block" style={{ ["--i" as string]: i }}>{ch}</span>
+              ),
+            )}
+          </span>
+        </h1>
       </div>
 
       <style>{`
-        @keyframes splashDrive {
-          0% { transform: translateX(-110vw) rotate(0.05rad); }
-          55% { transform: translateX(-38vw) rotate(0.035rad); }
-          78% { transform: translateX(-16vw) rotate(0.012rad); }
-          100% { transform: translateX(-12vw) rotate(0rad); }
+        .splash-carwrap { transform: translateX(125vw); will-change: transform; animation: splashCarDrive 3.2s cubic-bezier(.16,.84,.3,1) forwards; }
+        @keyframes splashCarDrive {
+          0% { transform: translateX(125vw) translateY(0) rotate(0deg); }
+          18% { transform: translateX(52vw) translateY(-4px) rotate(-.6deg); }
+          34% { transform: translateX(-7vw) translateY(2px) rotate(1.1deg); }
+          46% { transform: translateX(-11vw) translateY(-3px) rotate(-3.4deg); }
+          58% { transform: translateX(-4vw) translateY(3px) rotate(2.2deg); }
+          70% { transform: translateX(1.6vw) translateY(-5px) rotate(-1deg); }
+          80% { transform: translateX(0) translateY(4px) rotate(.4deg); }
+          88% { transform: translateX(0) translateY(-3px) rotate(0deg); }
+          94% { transform: translateX(0) translateY(2px); }
+          100% { transform: translateX(0) translateY(0); }
         }
-        @keyframes splashBrandIn {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes splashPuff {
-          0% { width: 14px; height: 14px; left: 0; bottom: 6px; opacity: 0.55; }
-          100% { width: 60px; height: 60px; left: -90px; bottom: 28px; opacity: 0; }
-        }
-        @keyframes splashDotPulse {
-          0%, 100% { transform: scale(0.7); opacity: 0.6; }
-          50% { transform: scale(1.25); opacity: 1; }
-        }
-        .splash-car { animation: splashDrive 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards; }
-        .splash-brand { opacity: 0; animation: splashBrandIn 0.7s ease-out 0.9s forwards; }
-        .splash-puff { animation: splashPuff 1.8s ease-out infinite; }
-        .splash-dot { animation: splashDotPulse 0.9s ease-in-out infinite; }
+        .splash-wheel { transform-box: fill-box; transform-origin: center; animation: splashWheelSpin .457s linear 7; }
+        @keyframes splashWheelSpin { to { transform: rotate(-360deg); } }
+        .splash-ch { transform: translateY(26px); opacity: 0; animation: splashLetterIn .6s cubic-bezier(.2,1.4,.35,1) forwards; animation-delay: calc(450ms + var(--i) * 55ms); }
+        @keyframes splashLetterIn { to { transform: translateY(0); opacity: 1; } }
         @media (prefers-reduced-motion: reduce) {
-          .splash-car, .splash-brand, .splash-puff, .splash-dot { animation-duration: 0.01s; animation-delay: 0s; }
+          .splash-carwrap { animation: splashCarFade .8s ease forwards; }
+          .splash-wheel { animation: none; }
+          @keyframes splashCarFade { from { transform: none; opacity: 0; } to { transform: none; opacity: 1; } }
         }
       `}</style>
     </div>
