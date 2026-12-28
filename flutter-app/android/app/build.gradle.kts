@@ -101,3 +101,52 @@ android {
 flutter {
     source = "../.."
 }
+
+// ── Diagnostic native crash reporter (temporary) ─────────────────────────
+// Builds libcrashreporter.so for arm64-v8a + x86_64 with the NDK clang++
+// directly (no CMake/AGP externalNativeBuild version coupling) and merges
+// it into the APK jniLibs. Remove after the launch crash is root-caused.
+val crashReporterSrc = file("src/main/cpp/crashreporter.cpp")
+val crashReporterOutDir = file("build/crashreporter/jniLibs")
+val crashReporterAbis = listOf(
+    "arm64-v8a" to "aarch64-linux-android24-clang++",
+    "x86_64" to "x86_64-linux-android24-clang++"
+)
+val buildCrashReporter = tasks.register("buildCrashReporter") {
+    val ndkDir = android.ndkDirectory
+    val clangBase = file("$ndkDir/toolchains/llvm/prebuilt/linux-x86_64/bin")
+    inputs.file(crashReporterSrc)
+    outputs.dir(crashReporterOutDir)
+    doLast {
+        crashReporterAbis.forEach { (abi, clangName) ->
+            val clang = File(clangBase, clangName)
+            require(clang.exists()) { "NDK clang++ not found: ${clang.absolutePath}" }
+            val outDir = File(crashReporterOutDir, abi).apply { mkdirs() }
+            val outSo = File(outDir, "libcrashreporter.so")
+            val cmd = listOf(
+                clang.absolutePath,
+                "-O2", "-fPIC", "-shared", "-static-libstdc++",
+                "-o", outSo.absolutePath,
+                crashReporterSrc.absolutePath,
+                "-llog"
+            )
+            val proc = ProcessBuilder(cmd)
+                .redirectErrorStream(true)
+                .directory(projectDir)
+                .start()
+            val output = proc.inputStream.readBytes().toString(Charsets.UTF_8)
+            val exit = proc.waitFor()
+            if (output.isNotBlank()) logger.lifecycle("[crashreporter:$abi] $output")
+            check(exit == 0) { "crashreporter build failed for $abi (exit=$exit)" }
+            logger.lifecycle("[crashreporter:$abi] built ${outSo.absolutePath}")
+        }
+    }
+}
+// Merge approach: register the build output as a jniLibs source dir so
+// AGP's own mergeReleaseJniLibFolders task copies libcrashreporter.so
+// into the APK. The explicit dependsOn satisfies Gradle's strict
+// implicit-dependency validation for the consumed output directory.
+android.sourceSets.getByName("main").jniLibs.srcDir(crashReporterOutDir)
+tasks.matching { it.name == "mergeReleaseJniLibFolders" }.configureEach {
+    dependsOn(buildCrashReporter)
+}

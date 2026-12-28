@@ -5,6 +5,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/diag/diag_markers.dart';
 
 /// Splash screen ported from the provided HTML design.
 ///
@@ -50,6 +51,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+    // Diagnostic build: reaching here proves the first Flutter frame ran.
+    unawaited(DiagMarkers.mark('splash-initState'));
     _drive = AnimationController(vsync: this, duration: _driveDuration);
 
     // Drift sound (engine + screech + wind, 4.4s) matched to the whole
