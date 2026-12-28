@@ -10,8 +10,11 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const ProviderScope(child: AutoMarketApp()));
     await tester.pump();
-    expect(find.text('متجر السيارات'), findsWidgets, reason: 'splash brand visible');
-    // advance past splash animation + navigation timer (2.6s drive + 0.9s settle)
+    // New splash design: navy background with the "Store Car" wordmark
+    // (letters appear one by one; the Semantics label carries full text).
+    expect(find.bySemanticsLabel('Store Car'), findsWidgets,
+        reason: 'splash brand visible');
+    // advance past splash animation + navigation timer (3.2s drive + 0.9s settle)
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull, reason: 'no exception during splash->home');
