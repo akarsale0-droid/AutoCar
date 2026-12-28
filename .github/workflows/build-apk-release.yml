@@ -57,7 +57,7 @@ jobs:
           cache: true
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android/setup-android@v3
 
       - name: Install Android SDK packages (platform 36, build-tools, NDK)
         run: |
