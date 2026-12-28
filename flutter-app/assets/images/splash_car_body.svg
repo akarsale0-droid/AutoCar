@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" fill="none">
+  <!-- Body only (wheels are separate rotating layers). White line art on
+       transparent background, ported from the reference splash design:
+       long hood, coupe roof flowing into a short deck, glazed cabin with
+       Hofmeister kink, sharp LED lights, flush handles, side gill. -->
+  <g stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <!-- body outline -->
+    <path stroke-width="13" d="M64 244 C58 222 76 208 118 200 L318 184 C368 128 420 102 500 100 C580 100 648 128 716 172 L812 188 C842 194 856 212 852 240 C848 264 832 276 802 278 L762 278 A72 72 0 0 0 618 278 L282 278 A72 72 0 0 0 138 278 L98 278 C76 278 66 264 64 244 Z"/>
+    <!-- glasshouse with Hofmeister kink -->
+    <path stroke-width="10" d="M342 182 C384 132 430 116 498 115 C564 116 618 140 674 180"/>
+    <path stroke-width="9" d="M514 116 L518 182"/>
+    <!-- shoulder character line -->
+    <path stroke-width="8" opacity=".85" d="M132 224 C360 205 640 205 830 230"/>
+    <!-- lower side sculpting -->
+    <path stroke-width="6" opacity=".55" d="M296 260 L604 260"/>
+    <!-- door cuts -->
+    <path stroke-width="7" opacity=".7" d="M474 198 C480 226 482 252 480 274"/>
+    <path stroke-width="7" opacity=".7" d="M596 200 C602 226 606 250 606 272"/>
+    <!-- flush handles -->
+    <path stroke-width="8" d="M422 226 L464 226"/>
+    <path stroke-width="8" d="M544 226 L586 226"/>
+    <!-- side gill vent behind the front wheel -->
+    <path stroke-width="7" d="M304 212 L348 206 L340 226 L302 230 Z"/>
+    <!-- front intake line -->
+    <path stroke-width="7" opacity=".8" d="M74 254 L132 250"/>
+    <!-- mirror on the A-pillar -->
+    <path stroke-width="9" d="M332 172 Q292 162 282 182 Q302 198 334 180"/>
+  </g>
+  <!-- sharp angular headlight with navy slash -->
+  <path d="M78 218 L170 205 L152 227 L84 235 Z" fill="#ffffff"/>
+  <path d="M92 223 L148 214" stroke="#0a0a6e" stroke-width="6" stroke-linecap="round"/>
+  <!-- L-shaped taillight -->
+  <path d="M782 213 L836 224 L833 239 L788 234 L784 224 Z" fill="#ffffff" opacity=".92"/>
+</svg>

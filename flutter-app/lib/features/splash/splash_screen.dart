@@ -3,18 +3,20 @@ import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'car_painter.dart';
 
 /// Splash screen ported from the provided HTML design.
 ///
 /// Solid navy background with only two elements, centred: a white
-/// line-art luxury sedan ([SplashCarPainter]) that drives in from the
-/// right, overshoots, drifts (tail swings out, counter-steers back) and
-/// settles with a small suspension bounce — its multi-spoke wheels spin
-/// while it moves — followed by the "Store Car" wordmark appearing
-/// letter by letter. A synthesized drift sound (engine revs, tire
-/// screech and wind whoosh in one track) plays underneath.
+/// line-art luxury sedan rendered as vector layers (body SVG under two
+/// independently rotating wheel SVGs — Flutter's equivalent of an
+/// animated Vector Drawable, so transforms run on the compositor layer
+/// without repainting paths every frame) that drives in from the right,
+/// overshoots, drifts (tail swings out, counter-steers back) and settles
+/// with a small suspension bounce — followed by the "Store Car" wordmark
+/// appearing letter by letter. A synthesized drift sound (engine revs,
+/// tire screech and wind whoosh in one track) plays underneath.
 ///
 /// The app then continues automatically to the home screen. Tap anywhere
 /// to skip.
@@ -35,6 +37,11 @@ class _SplashScreenState extends State<SplashScreen>
 
   late final AnimationController _drive;
   final AudioPlayer _player = AudioPlayer();
+  // Vector loaders are cached by flutter_svg: the SVG is parsed once,
+  // then every frame only replays the cached vectors under transforms.
+  static const _carBodyLoader =
+      SvgAssetLoader('assets/images/splash_car_body.svg');
+  static const _wheelLoader = SvgAssetLoader('assets/images/splash_wheel.svg');
   bool _navigated = false;
   Timer? _navTimer;
 
@@ -131,6 +138,8 @@ class _SplashScreenState extends State<SplashScreen>
     // Reference stage: min(73vw, 475px) wide, centred.
     final stageW = math.min(size.width * 0.73, 475.0);
     final carH = stageW * (360 / 900);
+    // Wheel centres/sizes in the 900x360 design space (wheels r=60).
+    final wheelD = stageW * (120 / 900);
 
     return GestureDetector(
       onTap: _goHome,
@@ -156,9 +165,22 @@ class _SplashScreenState extends State<SplashScreen>
                         offset: Offset(pose.x * vw, pose.y),
                         child: Transform.rotate(
                           angle: pose.rot * math.pi / 180,
-                          child: CustomPaint(
-                            painter:
-                                SplashCarPainter(wheelAngle: wheelAngle),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              // Rotating wheels (under the body layer).
+                              _wheelAt(stageW, carH, wheelD, 210, wheelAngle),
+                              _wheelAt(stageW, carH, wheelD, 690, wheelAngle),
+                              // Body vector layer on top.
+                              Positioned.fill(
+                                child: SvgPicture(
+                                  _carBodyLoader,
+                                  width: stageW,
+                                  height: carH,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       );
@@ -174,6 +196,33 @@ class _SplashScreenState extends State<SplashScreen>
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// One spinning wheel layer centred at design x=[cx] (centre y=278/360).
+  Widget _wheelAt(
+    double stageW,
+    double carH,
+    double wheelD,
+    double cx,
+    double wheelAngle,
+  ) {
+    final left = stageW * (cx / 900) - wheelD / 2;
+    final top = carH * (278 / 360) - wheelD / 2;
+    return Positioned(
+      left: left,
+      top: top,
+      width: wheelD,
+      height: wheelD,
+      child: Transform.rotate(
+        angle: wheelAngle,
+        child: SvgPicture(
+          _wheelLoader,
+          width: wheelD,
+          height: wheelD,
+          fit: BoxFit.contain,
         ),
       ),
     );
