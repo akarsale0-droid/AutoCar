@@ -90,14 +90,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build release APKs (per-ABI + universal, obfuscated)
+      - name: Build release APKs (per-ABI + universal)
         run: |
           # Build on the Linux x64 runner so Flutter selects the Android
           # gen_snapshot host artifact for the Android ARM64 target.
-          # Do not inject VM flags: unsupported overrides can invalidate AOT.
+          # Do not split DWARF debug info or inject VM flags: the phone's VM
+          # requires no-dwarf_stack_traces_mode in the AOT SnapshotBuildId.
           flutter build apk --release \
-            --obfuscate \
-            --split-debug-info=build/app/outputs/split-debug-info \
             --split-per-abi \
             --target-platform android-arm64,android-x64 \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
@@ -120,12 +119,9 @@ jobs:
               if not match:
                   sys.exit(f'ERROR: {path} has no readable SnapshotBuildId')
               build_id = match.group(1)
-              required = (b'product', b'arm64', b'android', b'compressed-pointers', b'dedup_instructions')
-              forbidden = (b'linux', b'no-compressed-pointers')
-              missing = [token.decode() for token in required if token not in build_id]
-              present_forbidden = [token.decode() for token in forbidden if token in build_id]
-              if missing or present_forbidden:
-                  sys.exit(f'ERROR: {path} incompatible SnapshotBuildId; missing={missing}, forbidden={present_forbidden}')
+              expected = b'product no-code_comments no-dwarf_stack_traces_mode dedup_instructions no-tsan no-msan no-shared_data arm64 android compressed-pointers'
+              if build_id != expected:
+                  sys.exit(f'ERROR: {path} SnapshotBuildId={build_id.decode()!r}; expected={expected.decode()!r}')
               print(f'OK: {path} SnapshotBuildId={build_id.decode()}')
           PY
 
