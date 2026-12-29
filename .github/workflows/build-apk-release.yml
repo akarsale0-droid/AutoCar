@@ -88,21 +88,18 @@ jobs:
 
       - name: Build release APKs (per-ABI + universal, obfuscated)
         run: |
-          # --extra-gen-snapshot-options=--dedup_instructions is MANDATORY:
-          # the x64 CI host's Flutter snapshot defaults to
-          # no-dedup_instructions, and the release engine kills the app
-          # instantly at launch ("Flag dedup_instructions is false in
-          # snapshot...") on arm64 devices. See flutter-app/README.md.
+          # Build on the Linux x64 runner so Flutter selects the Android
+          # gen_snapshot host artifact for the Android ARM64 target.
+          # Do not inject VM flags: unsupported overrides can invalidate AOT.
           flutter build apk --release \
             --obfuscate \
             --split-debug-info=build/app/outputs/split-debug-info \
             --split-per-abi \
             --target-platform android-arm64,android-x64 \
-            --extra-gen-snapshot-options=--dedup_instructions \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
 
-      - name: Verify arm64 snapshot dedup flag (fail fast on broken APK)
+      - name: Verify Android ARM64 snapshot target (fail fast on broken APK)
         run: |
           python3 - <<'PY'
           import glob, re, struct, sys, zipfile
@@ -115,11 +112,17 @@ jobs:
               machine = struct.unpack('<H', data[18:20])[0]
               if machine != 183:
                   sys.exit(f'ERROR: {path} libapp.so ELF machine={machine}, expected 183 (ARM64)')
-              if data.count(b'no-dedup_instructions') != 0:
-                  sys.exit(f'ERROR: {path} snapshot has no-dedup_instructions; app would exit instantly on device')
-              if b'dedup_instructions' not in data:
-                  sys.exit(f'ERROR: {path} snapshot missing dedup_instructions flag')
-              print(f'OK: {path} arm64 + dedup_instructions verified')
+              match = re.search(rb'[0-9a-f]{32}((?:release|product) [^\x00]{1,240})\x00', data)
+              if not match:
+                  sys.exit(f'ERROR: {path} has no readable SnapshotBuildId')
+              build_id = match.group(1)
+              required = (b'product', b'arm64', b'android', b'compressed-pointers', b'dedup_instructions')
+              forbidden = (b'linux', b'no-compressed-pointers')
+              missing = [token.decode() for token in required if token not in build_id]
+              present_forbidden = [token.decode() for token in forbidden if token in build_id]
+              if missing or present_forbidden:
+                  sys.exit(f'ERROR: {path} incompatible SnapshotBuildId; missing={missing}, forbidden={present_forbidden}')
+              print(f'OK: {path} SnapshotBuildId={build_id.decode()}')
           PY
 
       - name: Verify APK signatures and list outputs

@@ -9,6 +9,7 @@
 #include <unwind.h>
 #include <dlfcn.h>
 #include <link.h>
+#include <stdio.h>
 
 #define LOG_TAG "CrashReporter"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -18,6 +19,7 @@ static char g_report_path[512];
 static struct sigaction g_old_handlers[16];
 static const int k_signals[] = {SIGSEGV, SIGABRT, SIGILL, SIGFPE, SIGBUS, SIGTRAP};
 static const int k_signal_count = 6;
+static __android_logger_function g_logd_logger = nullptr;
 
 static const char* signal_name(int sig) {
     switch (sig) {
@@ -41,6 +43,27 @@ static void append_line(const char* text) {
     ssize_t w = write(fd, text, len);
     (void)w;
     close(fd);
+}
+
+// Diagnostic v3: preserve the engine's Android FATAL/ERROR message in the
+// local report before the native abort. The callback is installed only when
+// API-30 logger symbols are available, and every message is still forwarded
+// to logd. No report data is transmitted off-device.
+static void capture_android_log(const struct __android_log_message* message) {
+    if (message != nullptr && message->priority >= ANDROID_LOG_ERROR) {
+        char line[4096];
+        const char* tag = message->tag ? message->tag : "?";
+        const char* text = message->message ? message->message : "";
+        int n = snprintf(line, sizeof(line), "ANDROID-LOG priority=%d tag=%s: %s\n",
+                         message->priority, tag, text);
+        if (n > 0) {
+            line[sizeof(line) - 1] = '\0';
+            append_line(line);
+        }
+    }
+    if (g_logd_logger != nullptr) {
+        g_logd_logger(message);
+    }
 }
 
 // ── Backtrace capture (diagnostic v2) ────────────────────────────────────
@@ -175,6 +198,16 @@ Java_com_automarket_app_CrashReporter_nativeInstall(JNIEnv* env, jclass clazz, j
         strncpy(g_report_path, path, sizeof(g_report_path) - 1);
         g_report_path[sizeof(g_report_path) - 1] = '\0';
         env->ReleaseStringUTFChars(reportPath, path);
+    }
+    // Android 11/API 30 added the per-process logger hook. Resolve at runtime
+    // so this diagnostic library remains loadable on minSdk 24 devices.
+    using SetLoggerFn = void (*)(__android_logger_function);
+    auto set_logger = reinterpret_cast<SetLoggerFn>(
+        dlsym(RTLD_DEFAULT, "__android_log_set_logger"));
+    g_logd_logger = reinterpret_cast<__android_logger_function>(
+        dlsym(RTLD_DEFAULT, "__android_log_logd_logger"));
+    if (set_logger != nullptr && g_logd_logger != nullptr) {
+        set_logger(capture_android_log);
     }
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
