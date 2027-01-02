@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { BarChart3, Bell, Check, ChevronLeft, Heart, ImagePlus, LayoutGrid, MessageCircle, Moon, Phone, Scale, Search, ShieldCheck, Sun, TrendingUp, Users, X } from "lucide-react";
+import { BarChart3, Bell, Check, ChevronLeft, Heart, ImagePlus, LayoutGrid, MessageCircle, Moon, Pencil, Phone, Scale, Search, ShieldCheck, Sun, Trash2, TrendingUp, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { BRANDS, CITIES, IMG, LOCAL_SYMBOL, SEED_NOTIFS, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_LINK, bodyScore, carName, fmt, usd, allOriginal, type Car, type PartState } from "@/data";
 import { useStore } from "@/store";
+import { deleteOwnedCar, updateOwnedCar } from "@/lib/listing-management";
 import { BodyDiagram, CarCard, EmptyState, Verified } from "@/components/widgets";
 import { useTheme } from "@/contexts/ThemeContext";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,10 @@ const lbl = "mb-1.5 block text-[13px] font-extrabold";
 export function SellPage() {
   const { cars, setCars } = useStore();
   const [, navigate] = useLocation();
+  const requestedEditId = new URLSearchParams(window.location.search).get("edit");
+  const editId = requestedEditId ? Number(requestedEditId) : null;
+  const editingCar = editId === null ? undefined : cars.find((car) => car.id === editId && car.mine);
+  const initialized = useRef(false);
   const [step, setStep] = useState(0);
   const [brand, setBrand] = useState("تويوتا");
   const [model, setModel] = useState("كامري");
@@ -34,6 +39,30 @@ export function SellPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+    if (requestedEditId) {
+      if (!editingCar) {
+        toast.error("هذا الإعلان غير موجود ضمن إعلاناتك");
+        navigate("/profile");
+        return;
+      }
+      setBrand(editingCar.brand);
+      setModel(editingCar.model);
+      setYear(String(editingCar.year));
+      setCond(editingCar.cond);
+      setCity(editingCar.city);
+      setPrice(String(editingCar.price));
+      setKm(String(editingCar.km));
+      setFuel(editingCar.fuel);
+      setTrans(editingCar.trans);
+      setColor(editingCar.color);
+      setEngine(editingCar.engine);
+      setDesc(editingCar.desc);
+      setPhotos(editingCar.img ? [editingCar.img] : []);
+      setParts(editingCar.parts);
+      return;
+    }
     try {
       const d = JSON.parse(localStorage.getItem("am_draft") ?? "null");
       if (d) { setBrand(d.brand ?? brand); setModel(d.model ?? model); setPrice(d.price ?? ""); setKm(d.km ?? ""); setDesc(d.desc ?? ""); setDraftAt(d.at ?? ""); }
@@ -42,6 +71,7 @@ export function SellPage() {
   }, []);
 
   const saveDraft = () => {
+    if (requestedEditId) return;
     const at = new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" });
     localStorage.setItem("am_draft", JSON.stringify({ brand, model, price, km, desc, at }));
     setDraftAt(at);
@@ -67,6 +97,19 @@ export function SellPage() {
 
   const publish = () => {
     if (!price || +price <= 0) { toast.error("أدخل سعر السيارة أولاً"); setStep(1); return; }
+    if (requestedEditId) {
+      if (!editingCar) { toast.error("هذا الإعلان غير موجود ضمن إعلاناتك"); navigate("/profile"); return; }
+      const result = updateOwnedCar(cars, editingCar.id, {
+        brand, model, year: +year, price: +price, km: +km || 0, cond, fuel, trans,
+        city, color, engine, img: photos[0] ?? "", parts,
+        desc: desc || "سيارة بحالة ممتازة، صيانة دورية، جاهزة للفحص.",
+      });
+      if (!result.updated) { toast.error("لم نتمكن من تحديث هذا الإعلان"); return; }
+      setCars(result.cars);
+      toast.success("تم حفظ تعديلات الإعلان ✓");
+      navigate("/profile");
+      return;
+    }
     const nc: Car = {
       id: Date.now(), brand, model, trim: "GLX", year: +year, price: +price, km: +km || 0,
       cond, fuel, trans, city, color, engine, body: "سيدان", img: photos[0] ?? IMG.camry,
@@ -84,8 +127,8 @@ export function SellPage() {
   return (
     <div className="container max-w-3xl pt-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black">بيع سيارتك</h1>
-        {draftAt && <span className="text-xs font-extrabold text-emerald-600">💾 مسودة محفوظة {draftAt}</span>}
+        <h1 className="text-2xl font-black">{requestedEditId ? "تعديل الإعلان" : "بيع سيارتك"}</h1>
+        {!requestedEditId && draftAt && <span className="text-xs font-extrabold text-emerald-600">💾 مسودة محفوظة {draftAt}</span>}
       </div>
       <div className="mt-4 flex gap-1.5">
         {[0, 1, 2, 3].map((i) => <i key={i} className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-brand" : "bg-border")} />)}
@@ -167,7 +210,7 @@ export function SellPage() {
           {step > 0 && <button onClick={() => setStep(step - 1)} className="flex-1 rounded-xl border border-border py-3 font-extrabold">رجوع</button>}
           {step < 3
             ? <button onClick={next} className="flex-1 rounded-xl bg-brand py-3 font-extrabold text-white">التالي ←</button>
-            : <button onClick={publish} className="flex-1 rounded-xl bg-brand py-3 font-extrabold text-white">🚀 نشر الإعلان</button>}
+            : <button onClick={publish} className="flex-1 rounded-xl bg-brand py-3 font-extrabold text-white">{requestedEditId ? "حفظ التعديلات" : "🚀 نشر الإعلان"}</button>}
         </div>
       </div>
     </div>
@@ -361,7 +404,15 @@ export function ProfilePage() {
   const [tab, setTab] = useState("all");
   const mine = cars.filter((c) => c.mine);
   const list = tab === "all" ? mine : mine.filter((c) => c.status === tab);
-  const markSold = (id: number) => { setCars(cars.map((c) => c.id === id ? { ...c, status: "sold" as const } : c)); toast.success("تم تعليم الإعلان كمباع ✓"); };
+  const markSold = (id: number) => { setCars(cars.map((c) => c.id === id && c.mine ? { ...c, status: "sold" as const } : c)); toast.success("تم تعليم الإعلان كمباع ✓"); };
+  const removeListing = (id: number) => {
+    const car = mine.find((item) => item.id === id);
+    if (!car || !window.confirm(`هل تريد حذف إعلان ${carName(car)} نهائيًا؟`)) return;
+    const result = deleteOwnedCar(cars, id);
+    if (!result.deleted) { toast.error("لم نتمكن من حذف هذا الإعلان"); return; }
+    setCars(result.cars);
+    toast.success("تم حذف الإعلان");
+  };
 
   return (
     <div className="container max-w-4xl pt-6">
@@ -400,7 +451,9 @@ export function ProfilePage() {
               <p className="mt-1 text-[11px] font-semibold text-muted-foreground">👁 {fmt(c.views)} مشاهدة · 🛣️ {fmt(c.km)} كم</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {c.status === "published" && <button onClick={() => markSold(c.id)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white">تعليم كمباع</button>}
-                {c.status === "rejected" && <button onClick={() => navigate("/sell")} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-extrabold text-white">تعديل وإعادة نشر</button>}
+                <button onClick={() => navigate(`/sell?edit=${c.id}`)} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-extrabold text-white"><Pencil className="h-3.5 w-3.5" /> تعديل</button>
+                {c.status === "rejected" && <span className="sr-only">يمكن حفظ التعديل ثم متابعة حالة الإعلان</span>}
+                <button onClick={() => removeListing(c.id)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-extrabold text-red-600 hover:bg-red-50"><Trash2 className="h-3.5 w-3.5" /> حذف</button>
                 <button onClick={() => navigate(`/car/${c.id}`)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-extrabold">عرض الإعلان</button>
               </div>
             </div>

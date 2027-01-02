@@ -5,10 +5,12 @@ import '../../features/search/search_screen.dart';
 import '../../features/sell/sell_screen.dart';
 import '../../features/favorites/favorites_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/profile/auth_screen.dart';
 import '../../features/car_details/car_details_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/admin/admin_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/cars/car_model.dart';
 
 // The animated splash screen is the entry point: it shows the green
 // welcome animation (car drift + tire-skid sound) and then navigates
@@ -30,17 +32,29 @@ final appRouter = GoRouter(
           GoRoute(path: '/browse', builder: (ctx, err) => const SearchScreen()),
         ]),
         StatefulShellBranch(routes: [
-          GoRoute(path: '/favorites', builder: (ctx, err) => const FavoritesScreen()),
+          GoRoute(
+              path: '/favorites',
+              builder: (ctx, err) => const FavoritesScreen()),
         ]),
         StatefulShellBranch(routes: [
-          GoRoute(path: '/profile', builder: (ctx, err) => const ProfileScreen()),
+          GoRoute(
+              path: '/profile', builder: (ctx, err) => const ProfileScreen()),
         ]),
       ],
     ),
-    GoRoute(path: '/sell', builder: (ctx, err) => const SellScreen()),
-    GoRoute(path: '/car/:id', builder: (_, s) => CarDetailsScreen(carId: s.pathParameters['id']!)),
-    GoRoute(path: '/chat/:id', builder: (_, s) => ChatScreen(conversationId: s.pathParameters['id'] ?? '')),
+    GoRoute(
+        path: '/sell',
+        builder: (ctx, state) =>
+            SellScreen(car: state.extra is Car ? state.extra! as Car : null)),
+    GoRoute(
+        path: '/car/:id',
+        builder: (_, s) => CarDetailsScreen(carId: s.pathParameters['id']!)),
+    GoRoute(
+        path: '/chat/:id',
+        builder: (_, s) =>
+            ChatScreen(conversationId: s.pathParameters['id'] ?? '')),
     GoRoute(path: '/admin', builder: (ctx, err) => const AdminScreen()),
+    GoRoute(path: '/auth', builder: (ctx, err) => const AuthScreen()),
   ],
 );
 
@@ -58,10 +72,19 @@ class AppShell extends StatelessWidget {
         selectedIndex: i,
         onDestinationSelected: navigationShell.goBranch,
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
+          NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'الرئيسية'),
           NavigationDestination(icon: Icon(Icons.search), label: 'تصفح'),
-          NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'المفضلة'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
+          NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              selectedIcon: Icon(Icons.favorite),
+              label: 'المفضلة'),
+          NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'حسابي'),
         ],
       ),
       floatingActionButton: FloatingActionButton(

@@ -147,6 +147,10 @@ create or replace function public.is_admin(uid uuid default auth.uid())
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles p where p.id = uid and p.role = 'admin' and not p.is_blocked);
 $$;
+create or replace function public.is_active_user(uid uuid default auth.uid())
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles p where p.id = uid and not p.is_blocked);
+$$;
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -187,7 +191,24 @@ create trigger trg_guard_profile_insert before insert on public.profiles
 create or replace function public.guard_profile_update()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if auth.uid() is null or public.is_admin() then return new; end if;
+  if auth.uid() is null then return new; end if;
+  if public.is_admin() then
+    if old.id = auth.uid() and (
+      new.role is distinct from old.role or
+      new.is_blocked is distinct from old.is_blocked
+    ) then
+      raise exception 'self moderation is not allowed' using errcode = '42501';
+    end if;
+    if old.role = 'admin' and not old.is_blocked
+       and (new.role <> 'admin' or new.is_blocked) then
+      perform pg_advisory_xact_lock(614205, 1);
+      if (select count(*) from public.profiles
+          where role = 'admin' and not is_blocked and id <> old.id) = 0 then
+        raise exception 'cannot remove the last active administrator' using errcode = '23514';
+      end if;
+    end if;
+    return new;
+  end if;
   if new.role is distinct from old.role then new.role := old.role; end if;
   if new.is_verified is distinct from old.is_verified then new.is_verified := old.is_verified; end if;
   if new.is_blocked is distinct from old.is_blocked then new.is_blocked := old.is_blocked; end if;
@@ -197,6 +218,57 @@ end $$;
 drop trigger if exists trg_guard_profile_update on public.profiles;
 create trigger trg_guard_profile_update before update on public.profiles
   for each row execute function public.guard_profile_update();
+
+-- Privileged account moderation: never expose role mutation as a direct client
+-- update. A transaction-scoped lock prevents concurrent actions removing the
+-- final active administrator.
+create or replace function public.admin_manage_profile(
+  p_user_id uuid,
+  p_role text,
+  p_is_blocked boolean,
+  p_is_verified boolean
+) returns public.profiles
+language plpgsql security definer set search_path = public as $$
+declare
+  target public.profiles;
+  active_admins integer;
+begin
+  if auth.uid() is null or not public.is_admin() then
+    raise exception 'administrator permission required' using errcode = '42501';
+  end if;
+  if auth.uid() = p_user_id then
+    raise exception 'self moderation is not allowed' using errcode = '22023';
+  end if;
+  if p_role not in ('user', 'dealer', 'admin') then
+    raise exception 'invalid account role' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(614205, 1);
+  select * into target from public.profiles where id = p_user_id for update;
+  if not found then
+    raise exception 'profile not found' using errcode = 'P0002';
+  end if;
+
+  if target.role = 'admin' and not target.is_blocked
+     and (p_role <> 'admin' or p_is_blocked) then
+    select count(*) into active_admins
+      from public.profiles
+      where role = 'admin' and not is_blocked and id <> p_user_id;
+    if active_admins = 0 then
+      raise exception 'cannot remove the last active administrator' using errcode = '23514';
+    end if;
+  end if;
+
+  update public.profiles
+    set role = p_role,
+        is_blocked = p_is_blocked,
+        is_verified = (p_role = 'dealer' and p_is_verified)
+    where id = p_user_id
+    returning * into target;
+  return target;
+end $$;
+revoke all on function public.admin_manage_profile(uuid, text, boolean, boolean) from public;
+grant execute on function public.admin_manage_profile(uuid, text, boolean, boolean) to authenticated;
 
 create or replace function public.guard_car_insert()
 returns trigger language plpgsql as $$
@@ -291,8 +363,8 @@ drop policy if exists "settings admin write" on public.app_settings;
 create policy "profiles read"   on public.profiles for select using (true);
 create policy "profiles insert own" on public.profiles for insert with check (auth.uid() = id);
 create policy "profiles update own" on public.profiles for update
-  using (auth.uid() = id or public.is_admin())
-  with check (auth.uid() = id or public.is_admin());
+  using ((auth.uid() = id and public.is_active_user()) or public.is_admin())
+  with check ((auth.uid() = id and public.is_active_user()) or public.is_admin());
 -- role/is_verified/is_blocked/rating additionally locked by
 -- trg_guard_profile_update: non-admins cannot change them, even on their
 -- own row (this policy alone cannot express column-level protection).
@@ -307,37 +379,40 @@ create policy "models admin write" on public.models for all using (public.is_adm
 create policy "cars read published" on public.cars for select
   using (status = 'published' or auth.uid() = seller_id or public.is_admin());
 create policy "cars insert own" on public.cars for insert
-  with check (auth.uid() = seller_id and status = 'pending');
+  with check (auth.uid() = seller_id and public.is_active_user() and status = 'pending');
 create policy "cars update own" on public.cars for update
-  using (auth.uid() = seller_id or public.is_admin())
-  with check (auth.uid() = seller_id or public.is_admin());
+  using ((auth.uid() = seller_id and public.is_active_user()) or public.is_admin())
+  with check ((auth.uid() = seller_id and public.is_active_user()) or public.is_admin());
 create policy "cars delete own/admin" on public.cars for delete
-  using (auth.uid() = seller_id or public.is_admin());
+  using ((auth.uid() = seller_id and public.is_active_user()) or public.is_admin());
 
 -- favorites / saved searches / tokens: owner only
 create policy "fav own" on public.favorites for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  using (auth.uid() = user_id and public.is_active_user())
+  with check (auth.uid() = user_id and public.is_active_user());
 create policy "saved own" on public.saved_searches for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  using (auth.uid() = user_id and public.is_active_user())
+  with check (auth.uid() = user_id and public.is_active_user());
 create policy "tokens own" on public.push_tokens for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  using (auth.uid() = user_id and public.is_active_user())
+  with check (auth.uid() = user_id and public.is_active_user());
 
 -- conversations/messages: participants only (Realtime respects RLS too)
 create policy "conv participants" on public.conversations for select
   using (auth.uid() in (buyer_id, seller_id) or public.is_admin());
 create policy "conv create" on public.conversations for insert
-  with check (auth.uid() = buyer_id and auth.uid() <> seller_id);
+  with check (auth.uid() = buyer_id and public.is_active_user() and auth.uid() <> seller_id);
 create policy "msg participants read" on public.messages for select
   using (exists (select 1 from public.conversations c
                  where c.id = conversation_id and auth.uid() in (c.buyer_id, c.seller_id))
          or public.is_admin());
 create policy "msg send participant" on public.messages for insert
-  with check (auth.uid() = sender_id and exists (
+  with check (auth.uid() = sender_id and public.is_active_user() and exists (
     select 1 from public.conversations c
     where c.id = conversation_id and auth.uid() in (c.buyer_id, c.seller_id)));
 
 -- reports: reporter inserts/reads own; admins see all
-create policy "reports insert" on public.reports for insert with check (auth.uid() = reporter_id);
+create policy "reports insert" on public.reports for insert with check (auth.uid() = reporter_id and public.is_active_user());
 create policy "reports read own/admin" on public.reports for select
   using (auth.uid() = reporter_id or public.is_admin());
 create policy "reports admin update" on public.reports for update
@@ -345,7 +420,8 @@ create policy "reports admin update" on public.reports for update
 
 -- blocks: owner only
 create policy "blocks own" on public.blocks for all
-  using (auth.uid() = blocker_id) with check (auth.uid() = blocker_id);
+  using (auth.uid() = blocker_id and public.is_active_user())
+  with check (auth.uid() = blocker_id and public.is_active_user());
 
 -- app settings: public read (rates, feature flags), admin write
 create policy "settings read" on public.app_settings for select using (true);
